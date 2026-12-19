@@ -10,19 +10,26 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wochenplan">
-<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" id="themeColor" content="#f5f5f7">
+<script>
+// Gewählte Darstellung (hell/dunkel) sofort setzen, damit beim Laden nichts aufblitzt
+try { var t = localStorage.getItem('wochenplan.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
 <style>
 :root{
   --bg:#f5f5f7; --card:#fff; --text:#1d1d1f; --muted:#86868b; --line:#e8e8ed;
-  --accent:#007aff; --red:#ff3b30; --tint:22%; --ink:#000;
+  --accent:#007aff; --red:#ff3b30; --tint:22%; --ink:#000; color-scheme:light;
 }
+/* Dunkel: wenn das System dunkel ist (und nicht "Hell" gewählt wurde) oder wenn "Dunkel" gewählt wurde */
 @media (prefers-color-scheme:dark){
-  :root{ --bg:#000; --card:#1c1c1e; --text:#f5f5f7; --muted:#98989d; --line:#2c2c2e;
-         --accent:#0a84ff; --tint:32%; --ink:#fff; }
+  :root:not([data-theme=light]){ --bg:#000; --card:#1c1c1e; --text:#f5f5f7; --muted:#98989d; --line:#2c2c2e;
+         --accent:#0a84ff; --tint:32%; --ink:#fff; color-scheme:dark; }
 }
+:root[data-theme=dark]{ --bg:#000; --card:#1c1c1e; --text:#f5f5f7; --muted:#98989d; --line:#2c2c2e;
+         --accent:#0a84ff; --tint:32%; --ink:#fff; color-scheme:dark; }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 body{
   font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
   background:var(--bg);color:var(--text);
@@ -36,7 +43,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 16px}
 h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.1}
 #range{color:var(--muted);margin-top:3px}
-nav{display:flex;gap:6px}
+nav{display:flex;gap:14px}
+nav div{display:flex;gap:6px}
+#themeBtn{display:flex;align-items:center;gap:6px}
+#themeBtn .ico{font-size:16px;line-height:1}
 nav button{background:var(--card);border-radius:10px;height:36px;min-width:36px;padding:0 12px;
   font-weight:500;box-shadow:0 0 0 1px var(--line)}
 nav button:hover{background:color-mix(in srgb,var(--card) 92%,var(--ink))}
@@ -84,7 +94,7 @@ nav .arrow{font-size:20px;line-height:1;padding:0 0 2px}
 .entry span{opacity:.85;font-variant-numeric:tabular-nums;white-space:nowrap}
 .entry.short{display:flex;gap:6px;align-items:center;padding-top:0;padding-bottom:0}
 .entry.short b{font-size:12px;min-width:0}
-.entry.short span{flex:0 9999 auto;min-width:0;overflow:hidden}
+.entry.short span{flex:0 9999 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .entry.draft{box-shadow:inset 3px 0 var(--c),0 6px 18px rgba(0,0,0,.18);z-index:2;cursor:grabbing}
 .entry.done::after{content:"✓";position:absolute;top:3px;right:4px;width:15px;height:15px;border-radius:50%;
   background:#34c759;color:#fff;font-size:10px;font-weight:700;line-height:15px;text-align:center}
@@ -112,8 +122,8 @@ dialog::backdrop{background:rgba(0,0,0,.25);backdrop-filter:blur(3px)}
 @keyframes pop{from{opacity:0;transform:scale(.96)}}
 dialog h2{margin:0 0 14px;font-size:19px;letter-spacing:-.01em}
 label.f{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:12px}
-input[type=text],input[type=time]{display:block;width:100%;margin-top:4px;font:inherit;color:var(--text);
-  background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;color-scheme:light dark}
+input[type=text],input[type=time],input[type=date]{display:block;width:100%;margin-top:4px;font:inherit;color:var(--text);
+  background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
 input:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .times{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .catshead{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:500;color:var(--muted)}
@@ -156,12 +166,17 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
 .catnote{font-size:12px;color:var(--muted);margin:-2px 0 10px 38px}
 #addCat{color:var(--accent);font-weight:500;padding:6px 0;margin:2px 0 16px}
 #catDone{background:var(--accent);color:#fff;font-weight:600;margin-left:auto}
-#catsBtn{margin-right:8px}
 
-@media (max-width:640px){
+@media screen and (max-width:640px){
   /* Handy: Wochenleiste zum Antippen, darunter ein einzelner Tag */
-  body{padding:12px 10px;gap:10px}
+  body{height:100dvh;padding:12px 10px;gap:10px}
   h1{font-size:24px}
+  nav{width:100%;flex-wrap:wrap;justify-content:space-between;gap:6px}
+  nav div{gap:5px}
+  nav button{height:40px;min-width:38px;padding:0 9px;font-size:14px}
+  #themeBtn .lbl{display:none}
+  input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-height:44px;text-align:left}
+  ::-webkit-date-and-time-value{text-align:left}
   .heads{grid-template-columns:repeat(7,minmax(0,1fr))}
   .heads>div:first-child{display:none}
   .grid{grid-template-columns:46px minmax(0,1fr)}
@@ -171,10 +186,27 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
   .head.sel.today .num{background:var(--red);color:#fff}
   .entry{font-size:13px;padding-top:3px}
   .entry b{font-size:15px}
-  input[type=text],input[type=time]{font-size:16px}
+  input[type=text],input[type=time],input[type=date]{font-size:16px}
   .prod{flex:none;width:100%;height:auto;flex-direction:column;gap:2px;font-size:10px}
   .prod i{flex:none;width:100%}
   footer{flex-wrap:wrap}
+}
+
+/* Drucken / als PDF speichern: ganze Woche, quer, immer hell */
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  :root:root:root{--bg:#fff;--card:#fff;--text:#1d1d1f;--muted:#6e6e73;--line:#d9d9de;
+    --accent:#007aff;--red:#ff3b30;--tint:22%;--ink:#000;color-scheme:light}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{height:auto}
+  body{padding:0;gap:8px}
+  nav,#copy,#warn,dialog{display:none!important}
+  .board{flex:none;height:156mm;min-height:0;margin:0 1px;border-radius:8px;box-shadow:0 0 0 1px var(--line)}
+  .entry{font-size:10.5px;line-height:1.15;padding-top:0}
+  .entry b{font-size:12px}
+  .head.today .num{background:none;color:inherit}
+  .head.today .wd{color:var(--muted)}
+  .col.we{background-color:#f7f7f9}
 }
 </style>
 </head>
@@ -186,10 +218,16 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
     <div id="range"></div>
   </div>
   <nav>
-    <button id="catsBtn" title="Kategorien und Farben verwalten">Kategorien</button>
-    <button class="arrow" id="prev" aria-label="Vorherige Woche" title="Vorherige Woche (←)">‹</button>
-    <button id="today" title="Aktuelle Woche (H)">Heute</button>
-    <button class="arrow" id="next" aria-label="Nächste Woche" title="Nächste Woche (→)">›</button>
+    <div>
+      <button id="catsBtn" title="Kategorien und Farben verwalten">Kategorien</button>
+      <button id="pdfBtn" title="Ganze Woche als PDF speichern oder drucken">PDF</button>
+      <button id="themeBtn"><span class="ico"></span><span class="lbl"></span></button>
+    </div>
+    <div>
+      <button class="arrow" id="prev" aria-label="Vorherige Woche" title="Vorherige Woche (←)">‹</button>
+      <button id="today" title="Aktuelle Woche (H)">Heute</button>
+      <button class="arrow" id="next" aria-label="Nächste Woche" title="Nächste Woche (→)">›</button>
+    </div>
   </nav>
 </header>
 
@@ -211,6 +249,9 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
     <h2 id="dlgTitle"></h2>
     <label class="f">Tätigkeit
       <input type="text" name="title" maxlength="60" autocomplete="off">
+    </label>
+    <label class="f">Tag
+      <input type="date" name="date" required>
     </label>
     <div class="times">
       <label class="f">Von <input type="time" name="start" min="06:00" required></label>
@@ -292,6 +333,8 @@ let week = currentWeek();
 const phone = matchMedia('(max-width:640px)');          // Handy zeigt nur einen Tag
 const todayIdx = () => (new Date().getDay() + 6) % 7;
 let day = todayIdx();                                    // am Handy gewählter Tag, 0 = Montag
+let printing = false;                                    // PDF/Druck zeigt immer die ganze Woche
+const single = () => phone.matches && !printing;
 const weekDates = (w = week) => DAYS.map((_, i) => iso(addDays(w, i)));
 
 // ---------- Darstellung ----------
@@ -315,13 +358,13 @@ function render() {
   const visible = items.filter(i => i.id !== draft?.id).concat(draft ? [draft] : []);
   const range = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })
     .formatRange(week, addDays(week, 6));
-  $('range').textContent = phone.matches
+  $('range').textContent = single()
     ? `${addDays(week, day).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} · KW ${weekNo(week)}`
     : `KW ${weekNo(week)} · ${range}`;
 
   $('heads').replaceChildren(document.createElement('div'), ...dates.map((d, i) => {
     const h = document.createElement('div');
-    h.className = 'head' + (d === todayIso ? ' today' : '') + (phone.matches && i === day ? ' sel' : '');
+    h.className = 'head' + (d === todayIso ? ' today' : '') + (single() && i === day ? ' sel' : '');
     h.dataset.i = i;
     h.innerHTML = `<span class="num">${+d.slice(8)}</span><span class="wd"><span class="long">${DAYS[i]}</span><span class="abbr">${DAYS[i].slice(0, 2)}</span></span>`;
     // Produktivität des Tages: Anteil der erledigten Einträge
@@ -336,16 +379,16 @@ function render() {
   axis.className = 'axis';
   for (let h = START / 60; h <= END / 60; h++)
     axis.insertAdjacentHTML('beforeend', `<span style="top:${(h * 60 - START) / SPAN * 100}%">${pad(h % 24)}:00</span>`);
-  const pxPerMin = grid.clientHeight / SPAN;
+  const pxPerMin = (printing ? 520 : grid.clientHeight) / SPAN;
 
-  const shown = dates.map((d, n) => ({ d, n })).filter(o => !phone.matches || o.n === day);
+  const shown = dates.map((d, n) => ({ d, n })).filter(o => !single() || o.n === day);
   grid.replaceChildren(axis, ...shown.map(({ d, n }) => {
     const col = document.createElement('div');
     col.className = 'col' + (n > 4 ? ' we' : ''); col.dataset.date = d;
     const list = visible.filter(i => i.date === d), pos = layout(list);
     for (const i of list) {
       const { c, n } = pos.get(i), el = document.createElement('div');
-      el.className = 'entry' + (i === draft ? ' draft' : '') + (i.done ? ' done' : '') + ((i.end - i.start) * pxPerMin < 36 ? ' short' : '');
+      el.className = 'entry' + (i === draft ? ' draft' : '') + (i.done ? ' done' : '') + ((i.end - i.start) * pxPerMin < (printing ? 28 : 36) ? ' short' : '');
       el.dataset.id = i.id ?? '';
       el.style.cssText = `--c:${cat(i.cat).color};top:calc(${(i.start - START) / SPAN * 100}% + 1px);` +
         `height:calc(${(i.end - i.start) / SPAN * 100}% - 2px);left:calc(${c / n * 100}% + 2px);width:calc(${100 / n}% - 4px)`;
@@ -395,17 +438,23 @@ grid.addEventListener('pointerdown', e => {
     draft = { id: null, date: col.dataset.date, start: s, end: s + SNAP, cat: cat(lastCat).id, title: '' };
     drag = { mode: 'new', anchor: s };
   }
-  Object.assign(drag, { x: e.clientX, y: e.clientY, moved: false });
+  Object.assign(drag, { x: e.clientX, y: e.clientY, moved: false,
+                        touch: e.pointerType === 'touch', t: performance.now() });
 });
 addEventListener('pointermove', e => {
   if (!drag) return;
-  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;
-  drag.moved = true;
+  if (!drag.moved) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < (drag.touch ? 10 : 4)) return;
+    drag.moved = true;
+    // Finger: bestehende Einträge erst nach kurzem Halten verschieben, damit Wischen nichts verrutscht
+    drag.locked = drag.touch && drag.mode !== 'new' && performance.now() - drag.t < 300;
+  }
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;   // Handy: waagerecht wischen = Tag wechseln
   if (phone.matches && drag.mode !== 'resize' && (drag.swipe || (Math.abs(dx) > 30 && Math.abs(dx) > 2 * Math.abs(dy)))) {
     drag.swipe = dx || 1;
     return;
   }
+  if (drag.locked) return;
   const cols = [...grid.querySelectorAll('.col')];
   const own = cols.find(c => c.dataset.date === draft.date);
   const under = cols.find(c => { const r = c.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right; });
@@ -427,6 +476,7 @@ addEventListener('pointerup', () => {
   if (!drag) return;
   const d = drag; drag = null;
   if (d.swipe) { draft = null; return setDay(day + (d.swipe < 0 ? 1 : -1)); }
+  if (d.locked) { draft = null; return render(); }
   if (d.mode === 'new' && !d.moved) {         // einfacher Klick: eine Stunde vorschlagen
     draft.start = Math.min(Math.floor(draft.start / 30) * 30, END - 60);
     draft.end = draft.start + 60;
@@ -455,12 +505,14 @@ function renderChips() {              // Kategorie-Auswahl im Eintragsdialog
   f.title.placeholder = cat(draft.cat).name;
 }
 
+let openDate = '';                    // Tag des Eintrags beim Öffnen des Dialogs
 function openEditor() {
   $('dlgTitle').textContent = draft.id ? 'Eintrag bearbeiten' : 'Neuer Eintrag';
   $('del').hidden = !draft.id;
   draft.cat = cat(draft.cat).id;
   renderChips();
   f.title.value = draft.title;
+  f.date.value = openDate = draft.date;
   f.start.value = fmt(draft.start); f.end.value = fmt(draft.end);
   f.done.checked = !!draft.done;
   f.end.setCustomValidity('');
@@ -473,13 +525,21 @@ form.addEventListener('input', () => {        // Vorschau live im Plan
   draft.title = f.title.value.trim();
   draft.cat = +(form.querySelector('[name=cat]:checked')?.value ?? draft.cat);
   draft.done = f.done.checked;
+  if (/^\d{4}-\d\d-\d\d$/.test(f.date.value)) draft.date = f.date.value;
   f.title.placeholder = cat(draft.cat).name;
   if (e > s && s >= START && e <= END) { draft.start = s; draft.end = e; }
   render();
 });
 function finish(action) {
   if (!draft) return;
-  if (action === 'save') { lastCat = draft.cat; commit(); }
+  if (action === 'save') {
+    lastCat = draft.cat;
+    if (draft.date !== openDate) {      // Tag geändert: die Ansicht springt mit
+      const d = new Date(draft.date + 'T00:00');
+      day = (d.getDay() + 6) % 7; week = addDays(d, -day);
+    }
+    commit();
+  }
   else {
     if (action === 'delete') { items = items.filter(i => i.id !== draft.id); save(); }
     draft = null; render();
@@ -558,6 +618,40 @@ $('heads').onclick = e => {
   const h = e.target.closest('.head');
   if (h && phone.matches) setDay(+h.dataset.i);
 };
+
+// ---------- Darstellung: System / Hell / Dunkel ----------
+const THEMES = { auto: ['◐', 'System'], light: ['☀\uFE0E', 'Hell'], dark: ['☾\uFE0E', 'Dunkel'] };
+let theme = 'auto';
+try { theme = localStorage.getItem('wochenplan.theme') || 'auto'; } catch {}
+if (!THEMES[theme]) theme = 'auto';
+function applyTheme() {
+  const root = document.documentElement, btn = $('themeBtn');
+  if (theme === 'auto') delete root.dataset.theme; else root.dataset.theme = theme;
+  btn.querySelector('.ico').textContent = THEMES[theme][0];
+  btn.querySelector('.lbl').textContent = THEMES[theme][1];
+  btn.title = `Darstellung: ${THEMES[theme][1]} – klicken zum Wechseln`;
+  btn.setAttribute('aria-label', btn.title);
+  $('themeColor').content = getComputedStyle(root).getPropertyValue('--bg').trim();
+}
+$('themeBtn').onclick = () => {
+  theme = { auto: 'light', light: 'dark', dark: 'auto' }[theme];
+  try { localStorage.setItem('wochenplan.theme', theme); } catch {}
+  applyTheme();
+};
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', applyTheme);
+applyTheme();
+
+// ---------- PDF / Drucken: ganze Woche ----------
+function printMode(on) {
+  if (printing === on) return;
+  printing = on;
+  document.title = on ? `Wochenplan KW ${weekNo(week)} ${addDays(week, 3).getFullYear()}` : 'Wochenplan';
+  render();
+}
+addEventListener('beforeprint', () => printMode(true));
+addEventListener('afterprint', () => printMode(false));
+addEventListener('pointerdown', () => printMode(false), true);   // falls ein Browser "afterprint" nicht meldet
+$('pdfBtn').onclick = () => { printMode(true); window.print(); };
 $('prev').onclick = () => go(-1);
 $('next').onclick = () => go(1);
 $('today').onclick = () => go(0);
