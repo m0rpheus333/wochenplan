@@ -19,14 +19,15 @@ try { var t = localStorage.getItem('wochenplan.theme'); if (t === 'light' || t =
 :root{
   --bg:#f5f5f7; --card:#fff; --text:#1d1d1f; --muted:#86868b; --line:#e8e8ed;
   --accent:#007aff; --red:#ff3b30; --tint:22%; --ink:#000; color-scheme:light;
+  --seg:#e5e5ea; --pill:#fff;
 }
 /* Dunkel: wenn das System dunkel ist (und nicht "Hell" gewählt wurde) oder wenn "Dunkel" gewählt wurde */
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]){ --bg:#000; --card:#1c1c1e; --text:#f5f5f7; --muted:#98989d; --line:#2c2c2e;
-         --accent:#0a84ff; --tint:32%; --ink:#fff; color-scheme:dark; }
+         --accent:#0a84ff; --tint:32%; --ink:#fff; color-scheme:dark; --seg:#1c1c1e; --pill:#48484a; }
 }
 :root[data-theme=dark]{ --bg:#000; --card:#1c1c1e; --text:#f5f5f7; --muted:#98989d; --line:#2c2c2e;
-         --accent:#0a84ff; --tint:32%; --ink:#fff; color-scheme:dark; }
+         --accent:#0a84ff; --tint:32%; --ink:#fff; color-scheme:dark; --seg:#1c1c1e; --pill:#48484a; }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -47,9 +48,12 @@ nav{display:flex;gap:14px}
 nav div{display:flex;gap:6px}
 #themeBtn{display:flex;align-items:center;gap:6px}
 #themeBtn .ico{font-size:16px;line-height:1}
-nav button{background:var(--card);border-radius:10px;height:36px;min-width:36px;padding:0 12px;
+nav button,.tool{background:var(--card);border-radius:10px;height:36px;min-width:36px;padding:0 12px;
   font-weight:500;box-shadow:0 0 0 1px var(--line)}
-nav button:hover{background:color-mix(in srgb,var(--card) 92%,var(--ink))}
+nav button:hover,.tool:hover{background:color-mix(in srgb,var(--card) 92%,var(--ink))}
+nav button:disabled{opacity:.35;pointer-events:none}
+nav button.primary{background:var(--accent);color:#fff;font-weight:600;box-shadow:none}
+nav button.primary:hover{background:color-mix(in srgb,var(--accent) 88%,#000)}
 nav .arrow{font-size:20px;line-height:1;padding:0 0 2px}
 
 #warn{background:color-mix(in srgb,var(--red) 14%,var(--card));color:var(--red);font-weight:500;font-size:13px;
@@ -96,12 +100,21 @@ nav .arrow{font-size:20px;line-height:1;padding:0 0 2px}
 .entry.short b{font-size:12px;min-width:0}
 .entry.short span{flex:0 9999 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .entry.draft{box-shadow:inset 3px 0 var(--c),0 6px 18px rgba(0,0,0,.18);z-index:2;cursor:grabbing}
-.entry.done::after{content:"✓";position:absolute;top:3px;right:4px;width:15px;height:15px;border-radius:50%;
-  background:#34c759;color:#fff;font-size:10px;font-weight:700;line-height:15px;text-align:center}
-.entry.done b{padding-right:16px}
-.entry.short.done{padding-right:22px}
-.entry.short.done b{padding-right:0}
-.entry.short.done::after{top:50%;transform:translateY(-50%)}
+/* Häkchen und Notizsymbol oben rechts im Eintrag; --pr hält den Platz dafür frei */
+.entry b{padding-right:var(--pr,0px)}
+.entry.short{padding-right:calc(6px + var(--pr,0px))}
+.entry.short b{padding-right:0}
+.badges{position:absolute;top:3px;right:4px;display:flex;align-items:center;gap:3px}
+.entry.short .badges{top:50%;transform:translateY(-50%)}
+.chk{flex:none;width:15px;height:15px;border-radius:50%;background:#34c759;color:#fff;font-size:10px;font-weight:700;
+  font-style:normal;line-height:15px;text-align:center}
+.nbtn{flex:none;display:grid;place-items:center;width:17px;height:17px;padding:0;border-radius:5px;color:inherit;
+  background:color-mix(in srgb,var(--c) var(--tint),var(--card));
+  opacity:0;transition:opacity .15s,background .15s;cursor:pointer}
+.nbtn svg{width:14px;height:14px}
+.nbtn.has{opacity:.9}
+.nbtn.has svg{fill:color-mix(in srgb,currentColor 22%,transparent)}
+.entry:hover .nbtn:not(.has),.nbtn:focus-visible{opacity:.6}
 .grip{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize}
 
 /* Fußzeile */
@@ -110,7 +123,8 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;mi
 #legend{display:flex;flex-wrap:wrap;gap:6px 16px}
 .dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px}
 #legend b{color:var(--text);font-weight:500}
-#weekProd{margin-left:auto;color:var(--text);font-weight:500;white-space:nowrap}
+#weekProd{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--text);font-weight:500;white-space:nowrap;
+  font-variant-numeric:tabular-nums}
 #copy{color:var(--accent);font-weight:500;padding:4px 0;white-space:nowrap}
 
 /* Dialog */
@@ -122,9 +136,13 @@ dialog::backdrop{background:rgba(0,0,0,.25);backdrop-filter:blur(3px)}
 @keyframes pop{from{opacity:0;transform:scale(.96)}}
 dialog h2{margin:0 0 14px;font-size:19px;letter-spacing:-.01em}
 label.f{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:12px}
-input[type=text],input[type=time],input[type=date]{display:block;width:100%;margin-top:4px;font:inherit;color:var(--text);
+input[type=text],input[type=time],input[type=date],textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--text);
   background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
-input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+textarea{resize:vertical;line-height:1.45}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+input.bad{outline:2px solid var(--red);outline-offset:-1px}
+select{font:inherit;color:var(--text);background:var(--card);border:0;border-radius:10px;height:36px;padding:0 10px;
+  box-shadow:0 0 0 1px var(--line);cursor:pointer}
 .times{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .catshead{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:500;color:var(--muted)}
 .catshead button{color:var(--accent);font-size:13px;font-weight:500;padding:2px 0}
@@ -147,9 +165,30 @@ input:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .donerow:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
 .actions{display:flex;gap:8px;align-items:center}
 .actions button{border-radius:10px;padding:9px 16px;font-weight:500}
-#del{color:var(--red);padding-left:4px}
-#cancel{background:var(--bg);margin-left:auto}
-#save{background:var(--accent);color:#fff;font-weight:600}
+#del,.actions .danger{color:var(--red);padding-left:4px}
+#cancel,.actions .ghost{background:var(--bg);margin-left:auto}
+#save,.actions .go{background:var(--accent);color:#fff;font-weight:600}
+.noterow{display:flex;align-items:center;gap:8px;width:100%;padding:9px 11px;margin-bottom:10px;border-radius:10px;
+  font-size:14px;text-align:left;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.noterow svg{flex:none;width:17px;height:17px}
+.noterow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.noterow.has{color:var(--text)}
+.noterow.has svg{color:var(--accent)}
+#noteText{min-height:150px;margin:0 0 16px}
+.notefor{margin:-8px 0 12px;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.push{margin-left:auto}
+.link{color:var(--accent);font-size:13px;font-weight:500;padding:2px 0}
+.link[hidden]{display:none}
+.times.three{grid-template-columns:1fr 1fr 1.15fr}
+.gmeta{margin:-2px 0 14px;font-size:12px;color:var(--muted)}
+.gmeta:empty{display:none}
+.hint{font-size:12px;color:var(--muted);text-align:center}
+.card h3 small{margin-left:6px;font-size:12px;font-weight:400;color:var(--muted)}
+#view-plan{min-height:auto}
+#weekProd[hidden]{display:none}
+#weekProd .bar{flex:none;width:90px}
+.colorrow{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:12px;font-weight:500;color:var(--muted)}
+.colorrow small{font-weight:400}
 
 /* Kategorien verwalten */
 .catrow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
@@ -167,14 +206,161 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
 #addCat{color:var(--accent);font-weight:500;padding:6px 0;margin:2px 0 16px}
 #catDone{background:var(--accent);color:#fff;font-weight:600;margin-left:auto}
 
+/* ---------- Bereiche und Navigation ---------- */
+.topbar{display:flex;align-items:center;gap:12px}
+.seg{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);flex:0 1 640px;padding:3px;
+  border-radius:12px;background:var(--seg)}
+.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n));
+  border-radius:9px;background:var(--pill);box-shadow:0 1px 4px rgba(0,0,0,.12);
+  transform:translateX(calc(var(--i)*100%));transition:transform .3s cubic-bezier(.3,.7,.2,1)}
+.seg button{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;height:34px;padding:0 8px;
+  border-radius:9px;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;transition:color .2s}
+.seg button:hover{color:var(--text)}
+.seg button[aria-selected=true]{color:var(--text);font-weight:600}
+.seg svg{flex:none;width:17px;height:17px}
+.seg .ts{display:none}
+.seg.sm{flex:none}
+.seg.sm button{height:30px;padding:0 14px;font-size:13px}
+#themeBtn{margin-left:auto}
+.view{display:none;flex:1;min-height:0;flex-direction:column;gap:14px}
+.view.on{display:flex;animation:fade .25s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+.view.scroll{overflow-y:auto;margin:0 -24px;padding:2px 24px 0}
+.wrap{width:100%;max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-bottom:24px}
+.wrap.narrow{max-width:720px}
+.sub{color:var(--muted);margin-top:3px}
+.card{background:var(--card);border-radius:16px;padding:16px 18px;
+  box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(0,0,0,.04)}
+.card h3{margin:0 0 12px;font-size:15px;font-weight:600}
+.card[hidden]{display:none}
+.empty{text-align:center;color:var(--muted);padding:34px 18px}
+.empty b{display:block;margin-bottom:6px;color:var(--text);font-size:17px}
+.empty ul{display:inline-block;margin:12px 0 0;padding-left:18px;text-align:left}
+.bar{flex:1;min-width:40px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar b{display:block;height:100%;border-radius:3px;background:var(--c);
+  transition:width .45s cubic-bezier(.3,.7,.2,1);animation:barin .6s ease-out}
+@keyframes barin{from{width:0}}
+
+/* ---------- Ziele ---------- */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.kpi b{display:block;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:13px}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.filters[hidden]{display:none}
+.gtable{padding:4px 0}
+.grow{display:grid;align-items:center;gap:14px;padding:11px 18px;border-top:1px solid var(--line);
+  grid-template-columns:minmax(100px,.9fr) minmax(140px,1.6fr) minmax(150px,1.3fr) 150px minmax(80px,.8fr) 30px}
+.grow:first-child{border-top:0}
+.ghead{padding-top:9px;padding-bottom:9px;font-size:12px;font-weight:500;color:var(--muted)}
+.gcat{display:flex;align-items:center;min-width:0;font-size:14px}
+.gcat span,.gtitle span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gtitle{min-width:0;padding:2px 0;border-radius:6px;text-align:left;font-weight:600}
+.gtitle span{display:block}
+.gtitle:hover{color:var(--accent)}
+.gtitle small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.gtitle small.late{color:var(--red)}
+.gprog{display:flex;align-items:center;gap:9px;font-variant-numeric:tabular-nums}
+.gprog em{min-width:58px;font-style:normal;font-size:13px;font-weight:500;text-align:right}
+.gprog .chk{visibility:hidden}
+.grow.done .gprog .chk{visibility:visible}
+.gcur{display:flex;align-items:center;gap:4px}
+.gcur input{margin:0;min-width:0;padding:6px 4px;text-align:center;font-variant-numeric:tabular-nums}
+.step{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--bg);
+  font-size:17px;line-height:1}
+.step:hover{background:color-mix(in srgb,var(--bg) 86%,var(--ink))}
+.gtarget{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
+.grow .nbtn{width:28px;height:28px;border-radius:8px;background:none;color:var(--muted);opacity:.5}
+.grow .nbtn svg{width:17px;height:17px}
+.grow .nbtn:hover{opacity:1;background:var(--bg)}
+.grow .nbtn.has{opacity:1;color:var(--accent)}
+
+/* ---------- Selbstreflexion ---------- */
+#jDate{display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
+#jDate svg{width:16px;height:16px}
+#jCal{align-self:flex-end;width:100%;max-width:340px}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:600}
+.calhead button{width:32px;height:32px;border-radius:50%;font-size:19px;line-height:1}
+.calhead button:hover,.calgrid button:hover{background:var(--bg)}
+.calhead button:disabled,.calgrid button:disabled{opacity:.3;pointer-events:none}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.calgrid span{padding:4px 0;font-size:11px;color:var(--muted)}
+.calgrid button{position:relative;height:36px;border-radius:10px;font-variant-numeric:tabular-nums}
+.calgrid button.today{color:var(--red);font-weight:600}
+.calgrid button.sel{background:var(--accent);color:#fff;font-weight:600}
+.calgrid button.fill::after{content:"";position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;
+  border-radius:50%;background:var(--accent)}
+.calgrid button.sel.fill::after{background:#fff}
+.rate{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.rate:first-child{border-top:0;padding-top:0}
+.rate:last-child{padding-bottom:0}
+.rate>span{font-weight:500}
+.rate small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+.opts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.opts button{height:40px;border-radius:12px;background:var(--bg);color:var(--muted);font-size:15px;font-weight:600;
+  transition:background .15s,box-shadow .15s,transform .15s,opacity .15s}
+.opts.emoji button{font-size:21px}
+.opts button:hover{transform:translateY(-1px)}
+.opts button[aria-pressed=true]{background:color-mix(in srgb,var(--c) var(--tint),var(--card));
+  box-shadow:inset 0 0 0 2px var(--c);color:var(--text)}
+.opts.emoji.has button[aria-pressed=false]{opacity:.45}
+.jt{display:block;margin-bottom:12px;font-size:13px;font-weight:500;color:var(--muted)}
+.jt:last-child{margin-bottom:0}
+.jt textarea{min-height:42px;overflow:hidden;resize:none;field-sizing:content}
+.wrow{display:grid;grid-template-columns:130px 1fr 124px;align-items:center;gap:12px;padding:7px 0}
+.wrow .bar{height:8px;border-radius:4px}
+.wrow em{font-style:normal;font-size:13px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrow small{color:var(--muted)}
+
+/* ---------- Verbesserung ---------- */
+.tips{display:flex;flex-direction:column;gap:12px}
+.tip{display:grid;grid-template-columns:44px 1fr;gap:14px;animation:fade .3s ease-out both}
+.tip .ic{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;font-size:22px;
+  background:color-mix(in srgb,var(--c) 16%,var(--card))}
+.tip small{font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;
+  color:color-mix(in srgb,var(--c) 70%,var(--ink))}
+.tip h3{margin:2px 0 6px;font-size:16px}
+.tip p{margin:0 0 6px}
+.tip p.do{margin:0;color:var(--muted)}
+.tip.good{box-shadow:0 0 0 1px color-mix(in srgb,#34c759 45%,var(--line)),0 8px 24px rgba(0,0,0,.04)}
+
 @media screen and (max-width:640px){
   /* Handy: Wochenleiste zum Antippen, darunter ein einzelner Tag */
   body{height:100dvh;padding:12px 10px;gap:10px}
-  h1{font-size:24px}
+  /* der Reiter oben nennt den Bereich schon – die große Überschrift spart am Handy Platz */
+  .view h1{display:none}
+  #range,.sub{margin:0;font-size:15px;font-weight:600;color:var(--text)}
+  .view,.wrap{gap:10px}
   nav{width:100%;flex-wrap:wrap;justify-content:space-between;gap:6px}
   nav div{gap:5px}
-  nav button{height:40px;min-width:38px;padding:0 9px;font-size:14px}
+  nav button,.tool{height:40px;min-width:38px;padding:0 9px;font-size:14px}
   #themeBtn .lbl{display:none}
+  .topbar{gap:8px}
+  .seg{flex:1}
+  .seg button{flex-direction:column;gap:1px;height:46px;padding:0 2px;font-size:10.5px}
+  .seg .tl{display:none}
+  .seg .ts{display:inline}
+  .seg.sm{flex:none}
+  .seg.sm button{flex-direction:row;height:34px;padding:0 12px;font-size:13px}
+  #themeBtn{height:46px;min-width:44px}
+  .view.scroll{margin:0 -10px;padding:2px 10px 0}
+  .card{padding:14px}
+  .gtable{padding:0}
+  .kpis{gap:8px}
+  .kpi b{font-size:22px}
+  .kpi span{font-size:12px}
+  .ghead{display:none}
+  .grow{grid-template-columns:1fr auto;grid-template-areas:"title note" "cat target" "prog prog" "cur cur";gap:8px 12px;padding:14px}
+  .grow:nth-child(2){border-top:0}
+  .gtitle{grid-area:title}.gcat{grid-area:cat}.gtarget{grid-area:target;text-align:right}
+  .gprog{grid-area:prog}.gcur{grid-area:cur}.grow .nbtn{grid-area:note}
+  .gcur input{font-size:16px;padding:8px 4px}
+  .step{width:38px;height:38px;font-size:20px}
+  textarea{font-size:16px}
+  .rate{grid-template-columns:1fr;gap:6px}
+  .opts button{height:44px}
+  .wrow{grid-template-columns:96px 1fr 104px;gap:8px}
+  .tip{grid-template-columns:38px 1fr;gap:11px}
+  .tip .ic{width:38px;height:38px;font-size:19px;border-radius:11px}
   input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-height:44px;text-align:left}
   ::-webkit-date-and-time-value{text-align:left}
   .heads{grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -192,15 +378,19 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
   footer{flex-wrap:wrap}
 }
 
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
 /* Drucken / als PDF speichern: ganze Woche, quer, immer hell */
 @media print{
   @page{size:A4 landscape;margin:10mm}
   :root:root:root{--bg:#fff;--card:#fff;--text:#1d1d1f;--muted:#6e6e73;--line:#d9d9de;
     --accent:#007aff;--red:#ff3b30;--tint:22%;--ink:#000;color-scheme:light}
-  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important;transition:none!important}
   html,body{height:auto}
   body{padding:0;gap:8px}
-  nav,#copy,#warn,dialog{display:none!important}
+  /* Gedruckt wird immer nur der Wochenplan – ohne Navigation, Notizen und Notizsymbole */
+  nav,#copy,#warn,dialog,.topbar,.nbtn,.view{display:none!important}
+  #view-plan{display:flex!important;gap:8px;animation:none}
   .board{flex:none;height:156mm;min-height:0;margin:0 1px;border-radius:8px;box-shadow:0 0 0 1px var(--line)}
   .entry{font-size:10.5px;line-height:1.15;padding-top:0}
   .entry b{font-size:12px}
@@ -212,37 +402,102 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
 </head>
 <body>
 
-<header>
-  <div>
-    <h1>Wochenplan</h1>
-    <div id="range"></div>
+<div class="topbar">
+  <div class="seg" id="tabs" role="tablist" aria-label="Bereiche" style="--n:4;--i:0">
+    <button role="tab" data-view="plan" data-ico="plan"><span class="tl">Wochenplan</span><span class="ts">Plan</span></button>
+    <button role="tab" data-view="goals" data-ico="goals"><span class="tl">Ziele</span><span class="ts">Ziele</span></button>
+    <button role="tab" data-view="journal" data-ico="journal"><span class="tl">Selbstreflexion</span><span class="ts">Reflexion</span></button>
+    <button role="tab" data-view="tips" data-ico="tips"><span class="tl">Verbesserung</span><span class="ts">Tipps</span></button>
   </div>
-  <nav>
+  <button id="themeBtn" class="tool"><span class="ico"></span><span class="lbl"></span></button>
+</div>
+
+<div id="warn" hidden>Dieser Browser speichert gerade nicht – Änderungen gehen beim Schließen verloren.</div>
+
+<!-- ===== Wochenplan ===== -->
+<section class="view" id="view-plan">
+  <header>
     <div>
-      <button id="catsBtn" title="Kategorien und Farben verwalten">Kategorien</button>
-      <button id="pdfBtn" title="Ganze Woche als PDF speichern oder drucken">PDF</button>
-      <button id="themeBtn"><span class="ico"></span><span class="lbl"></span></button>
+      <h1>Wochenplan</h1>
+      <div id="range"></div>
     </div>
-    <div>
-      <button class="arrow" id="prev" aria-label="Vorherige Woche" title="Vorherige Woche (←)">‹</button>
-      <button id="today" title="Aktuelle Woche (H)">Heute</button>
-      <button class="arrow" id="next" aria-label="Nächste Woche" title="Nächste Woche (→)">›</button>
+    <nav>
+      <div>
+        <button id="catsBtn" title="Kategorien und Farben verwalten">Kategorien</button>
+        <button id="pdfBtn" title="Ganze Woche als PDF speichern oder drucken">PDF</button>
+      </div>
+      <div>
+        <button class="arrow" id="prev" aria-label="Vorherige Woche" title="Vorherige Woche (←)">‹</button>
+        <button id="today" title="Aktuelle Woche (H)">Heute</button>
+        <button class="arrow" id="next" aria-label="Nächste Woche" title="Nächste Woche (→)">›</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="board">
+    <div class="heads" id="heads"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <footer>
+    <div id="legend"></div>
+    <div id="weekProd" hidden><span id="wpLbl"></span><i class="bar"><b id="wpBar" style="--c:#34c759"></b></i><b id="wpPct"></b></div>
+    <button id="copy" hidden>Vorwoche übernehmen</button>
+  </footer>
+</section>
+
+<!-- ===== Ziele ===== -->
+<section class="view scroll" id="view-goals"><div class="wrap">
+  <header>
+    <div><h1>Ziele</h1><div class="sub" id="gSub"></div></div>
+    <nav><button class="primary" id="newGoal">+ Neues Ziel</button></nav>
+  </header>
+  <div class="kpis">
+    <div class="card kpi"><b id="kAll">0</b><span>Ziele gesamt</span></div>
+    <div class="card kpi"><b id="kDone">0</b><span>Abgeschlossen</span></div>
+    <div class="card kpi"><b id="kAvg">0 %</b><span>Ø Fortschritt</span></div>
+  </div>
+  <div class="filters" id="gFilters">
+    <select id="gCatFilter" aria-label="Nach Kategorie filtern"></select>
+    <div class="seg sm" id="gState" role="group" aria-label="Nach Stand filtern" style="--n:3;--i:0">
+      <button data-s="all" aria-selected="true">Alle</button><button data-s="open">Offen</button><button data-s="done">Erreicht</button>
     </div>
-  </nav>
-</header>
+  </div>
+  <div class="card gtable" id="gTable"></div>
+</div></section>
 
-<div id="warn" hidden>Dieser Browser speichert den Plan gerade nicht – Änderungen gehen beim Schließen verloren.</div>
+<!-- ===== Selbstreflexion ===== -->
+<section class="view scroll" id="view-journal"><div class="wrap narrow">
+  <header>
+    <div><h1>Selbstreflexion</h1><div class="sub" id="jSub"></div></div>
+    <nav><div>
+      <button class="arrow" id="jPrev" aria-label="Vorheriger Tag" title="Vorheriger Tag (←)">‹</button>
+      <button id="jDate" data-ico="plan" title="Datum im Kalender wählen" aria-expanded="false"><span id="jDateLbl"></span></button>
+      <button id="jToday">Heute</button>
+      <button class="arrow" id="jNext" aria-label="Nächster Tag" title="Nächster Tag (→)">›</button>
+    </div></nav>
+  </header>
+  <div class="card" id="jCal" hidden></div>
+  <div class="card" id="jRates"></div>
+  <div class="card" id="jTexts">
+    <label class="jt">Wofür bin ich heute dankbar?<textarea data-k="grat" rows="1" maxlength="2000"></textarea></label>
+    <label class="jt">Was lief heute besonders gut?<textarea data-k="good" rows="1" maxlength="2000"></textarea></label>
+    <label class="jt">Was hätte ich besser machen können?<textarea data-k="better" rows="1" maxlength="2000"></textarea></label>
+    <label class="jt">Was möchte ich morgen verbessern?<textarea data-k="tomorrow" rows="1" maxlength="2000"></textarea></label>
+    <label class="jt">Persönliche Gedanken und Notizen<textarea data-k="notes" rows="2" maxlength="6000"></textarea></label>
+  </div>
+  <div class="card"><h3>Letzte 7 Tage <small id="jWeekSub"></small></h3><div id="jWeek"></div></div>
+  <div class="hint">Alle Eingaben werden automatisch gespeichert.</div>
+</div></section>
 
-<main class="board">
-  <div class="heads" id="heads"></div>
-  <div class="grid" id="grid"></div>
-</main>
-
-<footer>
-  <div id="legend"></div>
-  <b id="weekProd"></b>
-  <button id="copy" hidden>Vorwoche übernehmen</button>
-</footer>
+<!-- ===== Verbesserung ===== -->
+<section class="view scroll" id="view-tips"><div class="wrap narrow">
+  <header>
+    <div><h1>Verbesserung</h1><div class="sub">Persönliche Empfehlungen – lokal aus deinen eigenen Daten berechnet</div></div>
+  </header>
+  <div class="tips" id="tips"></div>
+  <div class="hint" id="tipsBase"></div>
+</div></section>
 
 <dialog id="dlg">
   <form method="dialog" id="form">
@@ -259,11 +514,56 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
     </div>
     <div class="catshead"><span>Kategorie</span><button type="button" id="editCats">Bearbeiten</button></div>
     <div class="cats" id="cats" role="radiogroup" aria-label="Kategorie"></div>
+    <button type="button" class="noterow" id="noteRow" data-ico="note"><span></span></button>
     <label class="donerow"><input type="checkbox" name="done"><i>✓</i>Erledigt</label>
     <div class="actions">
       <button type="button" id="del">Löschen</button>
       <button type="button" id="cancel">Abbrechen</button>
       <button id="save" value="save">Sichern</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Gemeinsame Notiz für Wochenplan-Einträge und Ziele -->
+<dialog id="noteDlg">
+  <h2>Notiz</h2>
+  <div class="notefor" id="noteFor"></div>
+  <textarea id="noteText" maxlength="4000" placeholder="Notiz schreiben …" aria-label="Notiz"></textarea>
+  <div class="actions">
+    <button type="button" class="danger" id="noteDel">Notiz löschen</button>
+    <button type="button" class="go push" id="noteDone">Fertig</button>
+  </div>
+</dialog>
+
+<dialog id="goalDlg">
+  <form id="gForm" novalidate>
+    <h2 id="gDlgTitle"></h2>
+    <label class="f">Ziel
+      <input type="text" name="title" maxlength="60" autocomplete="off" placeholder="z. B. Bücher lesen">
+    </label>
+    <div class="catshead"><span>Kategorie</span><button type="button" id="gEditCats">Bearbeiten</button></div>
+    <div class="cats" id="gCats" role="radiogroup" aria-label="Kategorie"></div>
+    <div class="colorrow">
+      <input type="color" name="color" aria-label="Farbe des Ziels" title="Farbe wählen">
+      <span>Farbe <small id="gColorHint"></small></span>
+      <button type="button" class="link push" id="gColorReset">Wie Kategorie</button>
+    </div>
+    <div class="times three">
+      <label class="f">Aktuell <input type="text" name="current" inputmode="decimal" autocomplete="off"></label>
+      <label class="f">Zielwert <input type="text" name="target" inputmode="decimal" autocomplete="off"></label>
+      <label class="f">Einheit <input type="text" name="unit" maxlength="16" list="units" autocomplete="off" placeholder="optional"></label>
+    </div>
+    <div class="times">
+      <label class="f">Zieldatum (optional) <input type="date" name="due"></label>
+      <label class="f">Schritt für + / − <input type="text" name="step" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    <datalist id="units"><option value="Bücher"><option value="€"><option value="Kilometer"><option value="Stunden"><option value="Stück"><option value="Einheiten"><option value="kg"></datalist>
+    <button type="button" class="noterow" id="gNoteRow" data-ico="note"><span></span></button>
+    <div class="gmeta" id="gMeta"></div>
+    <div class="actions">
+      <button type="button" class="danger" id="gDel">Löschen</button>
+      <button type="button" class="ghost" id="gCancel">Abbrechen</button>
+      <button class="go">Sichern</button>
     </div>
   </form>
 </dialog>
@@ -295,14 +595,31 @@ cats = Array.isArray(cats) ? cats.filter(c => c && Number.isInteger(c.id) && typ
   && /^#[0-9a-f]{6}$/i.test(c.color)) : [];
 if (!cats.length) cats = DEFAULT_CATS;
 const cat = id => cats.find(c => c.id === id) || cats[0];   // Eintrag -> seine Kategorie
-const save = () => {
-  let ok = true;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(items));
-    localStorage.setItem(CAT_KEY, JSON.stringify(cats));
-  } catch { ok = false; }
-  $('warn').hidden = ok;              // ehrlich anzeigen, wenn der Browser nicht speichert
+// Ziele und Tagebuch liegen in eigenen Schlüsseln – die bisherigen Daten bleiben unberührt
+const GOAL_KEY = 'wochenplan.ziele.v1', J_KEY = 'wochenplan.journal.v1';
+let goals = [], journal = {};
+try { goals = JSON.parse(localStorage.getItem(GOAL_KEY)) || []; } catch {}
+goals = Array.isArray(goals) ? goals.filter(g => g && typeof g.title === 'string' && g.target > 0 && g.current >= 0) : [];
+try { journal = JSON.parse(localStorage.getItem(J_KEY)) || {}; } catch {}
+if (!journal || typeof journal !== 'object' || Array.isArray(journal)) journal = {};
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const save = () => {                  // ehrlich anzeigen, wenn der Browser nicht speichert
+  $('warn').hidden = [put(KEY, items), put(CAT_KEY, cats), put(GOAL_KEY, goals), put(J_KEY, journal)].every(Boolean);
 };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const num = (n, d = 2) => n.toLocaleString('de-DE', { maximumFractionDigits: d });
+const setNote = (o, t) => { if (t) o.note = t; else delete o.note; };
+
+// Einheitliche Symbole (Linienstil) für Navigation und Notizen
+const ICON = {
+  plan: '<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  goals: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>',
+  journal: '<path d="M12 6.5C10.2 5.2 7.6 4.7 4 5v13c3.6-.3 6.2.2 8 1.5 1.8-1.3 4.4-1.8 8-1.5V5c-3.6-.3-6.2.2-8 1.5zM12 6.5v13"/>',
+  tips: '<path d="M4 16.5l5-5 3.5 3.5L20 7.5M15 7.5h5v5"/>',
+  note: '<rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/>',
+};
+const svg = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+document.querySelectorAll('[data-ico]').forEach(el => el.insertAdjacentHTML('afterbegin', svg(el.dataset.ico)));
 // Den Browser bitten, die Daten nicht von sich aus aufzuräumen
 try { navigator.storage?.persist?.().catch(() => {}); } catch {}
 // Über die Web-Adresse: offline nutzbar und als App installierbar
@@ -397,7 +714,19 @@ function render() {
       s.textContent = `${fmt(i.start)} – ${fmt(i.end)}`;
       g.className = 'grip';
       el.title = `${b.textContent}, ${s.textContent}${i.done ? ' – erledigt' : ''}`;
-      el.append(b, s, g); col.append(el);
+      // oben rechts: Notizsymbol (nie im Druck) und Häkchen – die Größe des Eintrags bleibt gleich
+      const badges = document.createElement('div'), noted = !!i.note && !printing;
+      badges.className = 'badges';
+      if (i.id && !printing) {
+        const nb = document.createElement('button');
+        nb.type = 'button'; nb.className = 'nbtn' + (i.note ? ' has' : ''); nb.innerHTML = svg('note');
+        nb.title = i.note ? 'Notiz: ' + i.note.slice(0, 300) : 'Notiz hinzufügen';
+        nb.setAttribute('aria-label', i.note ? 'Notiz ansehen' : 'Notiz hinzufügen');
+        badges.append(nb);
+      }
+      if (i.done) badges.insertAdjacentHTML('beforeend', '<i class="chk">✓</i>');
+      el.style.setProperty('--pr', (i.done ? 18 : 0) + (noted ? 20 : 0) + 'px');
+      el.append(b, s, g, badges); col.append(el);
     }
     return col;
   }));
@@ -405,9 +734,13 @@ function render() {
   // Fußzeile: Stunden je Kategorie
   const sums = new Map(), inWeek = items.filter(i => dates.includes(i.date));
   inWeek.forEach(i => { const c = cat(i.cat); sums.set(c, (sums.get(c) || 0) + i.end - i.start); });
-  const okWeek = inWeek.filter(i => i.done).length;
-  $('weekProd').textContent = inWeek.length
-    ? `Woche: ${okWeek} von ${inWeek.length} erledigt · ${Math.round(okWeek / inWeek.length * 100)} %` : '';
+  // unten rechts: Fortschritt nur der angezeigten Woche, in Prozent
+  const okWeek = inWeek.filter(i => i.done).length, pctWeek = inWeek.length ? Math.round(okWeek / inWeek.length * 100) : 0;
+  $('weekProd').hidden = !inWeek.length;
+  $('weekProd').title = `${okWeek} von ${inWeek.length} Einträgen dieser Woche erledigt`;
+  $('wpLbl').textContent = `Fortschritt KW ${weekNo(week)}`;
+  $('wpBar').style.width = pctWeek + '%';
+  $('wpPct').textContent = pctWeek + ' %';
   const hrs = m => (m / 60).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' h';
   $('legend').innerHTML = sums.size
     ? cats.filter(c => sums.has(c)).map(c =>
@@ -424,7 +757,7 @@ function minuteAt(col, y, round = Math.round) {
 }
 grid.addEventListener('pointerdown', e => {
   const col = e.target.closest('.col');
-  if (e.button || !col) return;
+  if (e.button || !col || e.target.closest('.nbtn')) return;   // Notizsymbol: kein Ziehen
   e.preventDefault();
   const en = e.target.closest('.entry');
   if (en) {
@@ -487,30 +820,63 @@ addEventListener('pointercancel', () => { if (drag) { drag = draft = null; rende
 
 function commit() {
   items = items.filter(i => i.id !== draft.id);
-  draft.id ??= Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  draft.id ??= uid();
   items.push(draft); draft = null;
   save(); render();
 }
 
+// ---------- Notiz: eine Komponente für Wochenplan-Einträge und Ziele ----------
+const noteDlg = $('noteDlg');
+let noteCb = null;
+function openNote(forWhat, text, cb) {          // cb(text) wird bei jeder Eingabe aufgerufen und speichert sofort
+  noteCb = cb;
+  $('noteFor').textContent = forWhat;
+  $('noteText').value = text || '';
+  $('noteDel').hidden = !text;
+  noteDlg.showModal(); $('noteText').focus();
+}
+$('noteText').oninput = () => { const t = $('noteText').value.trim(); $('noteDel').hidden = !t; noteCb?.(t); };
+$('noteDel').onclick = () => { $('noteText').value = ''; noteCb?.(''); noteDlg.close(); };
+$('noteDone').onclick = () => noteDlg.close();
+noteDlg.addEventListener('close', () => { noteCb = null; });
+function noteRow(btn, text) {                   // Zeile „Notiz“ in den Dialogen
+  btn.classList.toggle('has', !!text);
+  btn.querySelector('span').textContent = text ? text.split('\n')[0] : 'Notiz hinzufügen';
+}
+grid.addEventListener('click', e => {           // Notizsymbol direkt im Wochenplan
+  const b = e.target.closest('.nbtn'), it = b && items.find(i => i.id === b.closest('.entry').dataset.id);
+  if (it) openNote(it.title || cat(it.cat).name, it.note, t => { setNote(it, t); save(); render(); });
+});
+
 // ---------- Dialog ----------
-function renderChips() {              // Kategorie-Auswahl im Eintragsdialog
-  $('cats').replaceChildren(...cats.map(c => {
+function renderChips(box, sel, name = 'cat') {  // Kategorie-Auswahl (Eintrag und Ziel)
+  box.replaceChildren(...cats.map(c => {
     const l = document.createElement('label'), d = document.createElement('i'), n = document.createElement('span');
-    const r = Object.assign(document.createElement('input'), { type: 'radio', name: 'cat', value: c.id });
-    r.checked = c.id === draft.cat;
+    const r = Object.assign(document.createElement('input'), { type: 'radio', name, value: c.id });
+    r.checked = c.id === sel;
     l.style.setProperty('--c', c.color); d.className = 'dot'; n.textContent = c.name;
     l.append(r, d, n);
     return l;
   }));
+}
+function entryChips() {
+  renderChips($('cats'), draft.cat);
   f.title.placeholder = cat(draft.cat).name;
 }
+$('noteRow').onclick = () => openNote(draft.title || cat(draft.cat).name, draft.note, t => {
+  setNote(draft, t);
+  const it = items.find(i => i.id === draft.id);       // bestehender Eintrag: sofort sichern
+  if (it) { setNote(it, t); save(); }
+  noteRow($('noteRow'), t); render();
+});
 
 let openDate = '';                    // Tag des Eintrags beim Öffnen des Dialogs
 function openEditor() {
   $('dlgTitle').textContent = draft.id ? 'Eintrag bearbeiten' : 'Neuer Eintrag';
   $('del').hidden = !draft.id;
   draft.cat = cat(draft.cat).id;
-  renderChips();
+  entryChips();
+  noteRow($('noteRow'), draft.note);
   f.title.value = draft.title;
   f.date.value = openDate = draft.date;
   f.start.value = fmt(draft.start); f.end.value = fmt(draft.end);
@@ -556,7 +922,9 @@ dlg.addEventListener('close', () => finish());
 let armed = null;                     // Kategorie, deren Löschen gerade bestätigt werden soll
 function catsChanged() {              // jede Änderung sofort sichern und überall anzeigen
   save(); render();
-  if (dlg.open && draft) renderChips();
+  if (dlg.open && draft) entryChips();
+  if (goalDlg.open && gDraft) goalChips();
+  if (view === 'goals') renderGoals();
 }
 function renderCatList(focusId) {
   $('catList').replaceChildren(...cats.flatMap(c => {
@@ -579,7 +947,7 @@ function renderCatList(focusId) {
         return $('catList').querySelector('.armed').focus();
       }
       const rest = cats.filter(o => o !== c);
-      for (const i of draft ? [...items, draft] : items) if (cat(i.cat) === c) i.cat = rest[0].id;
+      for (const i of [...items, ...goals, draft, gDraft]) if (i && cat(i.cat) === c) i.cat = rest[0].id;
       if (lastCat === c.id) lastCat = rest[0].id;
       cats = rest; armed = null;
       renderCatList(); catsChanged();
@@ -587,11 +955,13 @@ function renderCatList(focusId) {
     row.append(color, name, x);
     if (focusId === c.id) queueMicrotask(() => { name.focus(); name.select(); });
     if (armed !== c.id) return [row];
-    const n = items.filter(i => cat(i.cat) === c).length, note = document.createElement('div');
+    const n = items.filter(i => cat(i.cat) === c).length, ng = goals.filter(g => cat(g.cat) === c).length;
+    const note = document.createElement('div'), what = [n && `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`,
+      ng && `${ng} ${ng === 1 ? 'Ziel' : 'Ziele'}`].filter(Boolean).join(' und ');
     note.className = 'catnote';
-    note.textContent = n
-      ? `${n} ${n === 1 ? 'Eintrag wechselt' : 'Einträge wechseln'} zu „${cats.find(o => o !== c).name}“.`
-      : 'Wird von keinem Eintrag verwendet.';
+    note.textContent = what
+      ? `${what} ${n + ng === 1 ? 'wechselt' : 'wechseln'} zu „${cats.find(o => o !== c).name}“.`
+      : 'Wird von keinem Eintrag und keinem Ziel verwendet.';
     return [row, note];
   }));
 }
@@ -601,7 +971,8 @@ $('addCat').onclick = () => {
   cats.push(c); armed = null;
   renderCatList(c.id); catsChanged();
 };
-$('catsBtn').onclick = $('editCats').onclick = () => { armed = null; renderCatList(); catDlg.showModal(); };
+$('catsBtn').onclick = $('editCats').onclick = $('gEditCats').onclick =
+  () => { armed = null; renderCatList(); catDlg.showModal(); };
 $('catDone').onclick = () => catDlg.close();
 
 // ---------- Navigation ----------
@@ -656,10 +1027,12 @@ $('prev').onclick = () => go(-1);
 $('next').onclick = () => go(1);
 $('today').onclick = () => go(0);
 addEventListener('keydown', e => {
-  if (dlg.open || catDlg.open || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'ArrowLeft') go(-1);
-  else if (e.key === 'ArrowRight') go(1);
-  else if (e.key.toLowerCase() === 'h') go(0);
+  if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey
+      || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : e.key.toLowerCase() === 'h' ? 0 : null;
+  if (step === null) return;
+  if (view === 'plan') go(step);
+  else if (view === 'journal') jGo(step);
 });
 $('copy').onclick = () => {
   const prev = weekDates(addDays(week, -7));
@@ -668,9 +1041,505 @@ $('copy').onclick = () => {
   save(); render();
 };
 
-render();
-setInterval(() => { if (!drag) render(); }, 60000);
-addEventListener('resize', () => { if (!drag) render(); });
+// =====================================================================
+// Ziele
+// =====================================================================
+const goalDlg = $('goalDlg'), gForm = $('gForm'), gf = gForm.elements;
+let gDraft = null, gArmed = false, gFilter = { cat: 'all', state: 'all' };
+const gPct = g => Math.min(100, g.current / g.target * 100);      // Anzeige höchstens 100 %, der Wert selbst bleibt
+const gDone = g => g.current >= g.target;
+const gColor = g => g.color || cat(g.cat).color;
+const withUnit = (n, g) => num(n) + (g.unit ? ' ' + g.unit : '');
+const dLong = d => new Date(d.length > 10 ? d : d + 'T00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00') - new Date(a + 'T00:00')) / 864e5);   // Tage von a bis b
+function parseNum(s) {                // versteht 2,5 · 2.5 · 2.000 · 2.000,50
+  s = String(s).trim().replace(/\s/g, '');
+  if (!s) return NaN;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const n = Number(s);
+  return Number.isFinite(n) ? Math.round(n * 1e4) / 1e4 : NaN;
+}
+
+function renderKpis() {
+  const done = goals.filter(gDone).length;
+  $('kAll').textContent = goals.length;
+  $('kDone').textContent = done;
+  $('kAvg').textContent = num(goals.length ? goals.reduce((s, g) => s + gPct(g), 0) / goals.length : 0, 1) + ' %';
+  $('gSub').textContent = goals.length ? `${goals.length - done} offen · ${done} erreicht` : 'Halte fest, was du erreichen möchtest';
+}
+function goalRow(g) {
+  const row = document.createElement('div'), late = g.due && !gDone(g) && g.due < iso(new Date());
+  row.className = 'grow' + (gDone(g) ? ' done' : '');
+  row.dataset.id = g.id;
+  row.style.setProperty('--c', gColor(g));
+  row.innerHTML = `<div class="gcat"><i class="dot"></i><span>${esc(cat(g.cat).name)}</span></div>
+    <button type="button" class="gtitle" data-a="edit" title="Ziel bearbeiten"><span>${esc(g.title)}</span>${
+      g.due ? `<small${late ? ' class="late"' : ''}>bis ${dLong(g.due)}</small>` : ''}</button>
+    <div class="gprog"><i class="bar"><b style="width:${gPct(g)}%"></b></i><em>${num(gPct(g))} %</em><i class="chk" title="Ziel erreicht">✓</i></div>
+    <div class="gcur"><button type="button" class="step" data-a="dec" aria-label="Wert verringern" title="− ${num(g.step || 1)}">−</button>
+      <input type="text" inputmode="decimal" autocomplete="off" value="${num(g.current)}" aria-label="Aktueller Wert">
+      <button type="button" class="step" data-a="inc" aria-label="Wert erhöhen" title="+ ${num(g.step || 1)}">+</button></div>
+    <div class="gtarget" title="Zielwert">${esc(withUnit(g.target, g))}</div>
+    <button type="button" class="nbtn${g.note ? ' has' : ''}" data-a="note" aria-label="Notiz" title="${
+      g.note ? 'Notiz: ' + esc(g.note.slice(0, 300)) : 'Notiz hinzufügen'}">${svg('note')}</button>`;
+  return row;
+}
+function renderGoals() {
+  renderKpis();
+  const used = cats.filter(c => goals.some(g => cat(g.cat) === c)), sel = $('gCatFilter');
+  if (!used.some(c => String(c.id) === gFilter.cat)) gFilter.cat = 'all';
+  sel.replaceChildren(new Option('Alle Kategorien', 'all'), ...used.map(c => new Option(c.name, c.id)));
+  sel.value = gFilter.cat;
+  $('gFilters').hidden = !goals.length;
+  const list = goals.filter(g => (gFilter.cat === 'all' || String(cat(g.cat).id) === gFilter.cat)
+    && (gFilter.state === 'all' || (gFilter.state === 'done') === gDone(g)));
+  const table = $('gTable');
+  if (!list.length) {
+    table.innerHTML = goals.length
+      ? '<div class="empty">Kein Ziel passt zu diesem Filter.</div>'
+      : '<div class="empty"><b>Noch keine Ziele</b>Lege über „+ Neues Ziel“ dein erstes Ziel an – der Fortschritt wird automatisch berechnet.</div>';
+    return;
+  }
+  const head = document.createElement('div');
+  head.className = 'grow ghead';
+  head.innerHTML = '<span>Kategorie</span><span>Ziel</span><span>Fortschritt</span><span>Aktuell</span><span>Zielwert</span><span></span>';
+  table.replaceChildren(head, ...list.map(goalRow));
+}
+function setCurrent(g, v) {           // jede Änderung des aktuellen Werts: speichern und nur diese Zeile auffrischen
+  v = Math.max(0, Math.round(v * 1e4) / 1e4);
+  const was = gDone(g);
+  if (v !== g.current) { g.current = v; g.updated = new Date().toISOString(); save(); }
+  if (was !== gDone(g) && gFilter.state !== 'all') return renderGoals();
+  const row = [...$('gTable').querySelectorAll('.grow')].find(r => r.dataset.id === g.id);
+  if (row) {
+    row.classList.toggle('done', gDone(g));
+    row.querySelector('.bar b').style.width = gPct(g) + '%';
+    row.querySelector('em').textContent = num(gPct(g)) + ' %';
+    row.querySelector('input').value = num(g.current);
+    row.querySelector('.gtitle small')?.classList.toggle('late', !gDone(g) && g.due < iso(new Date()));
+  }
+  renderKpis();
+}
+$('gTable').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'), g = b && goals.find(g => g.id === b.closest('.grow').dataset.id);
+  if (!g) return;
+  const a = b.dataset.a;
+  if (a === 'edit') openGoal(g);
+  else if (a === 'note') openNote(g.title, g.note, t => {
+    setNote(g, t); save();
+    b.classList.toggle('has', !!t); b.title = t ? 'Notiz: ' + t.slice(0, 300) : 'Notiz hinzufügen';
+  });
+  else setCurrent(g, g.current + (a === 'inc' ? 1 : -1) * (g.step || 1));
+});
+$('gTable').addEventListener('change', e => {                // direkte Zahleneingabe in der Tabelle
+  const inp = e.target, g = goals.find(g => g.id === inp.closest('.grow')?.dataset.id);
+  if (!g) return;
+  const v = parseNum(inp.value);
+  if (v >= 0) return setCurrent(g, v);
+  inp.value = num(g.current);                                 // ungültig oder negativ: alten Wert behalten
+  inp.classList.add('bad'); setTimeout(() => inp.classList.remove('bad'), 900);
+});
+$('gTable').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); });
+$('gCatFilter').onchange = e => { gFilter.cat = e.target.value; renderGoals(); };
+$('gState').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  gFilter.state = b.dataset.s;
+  [...$('gState').children].forEach((o, i) => {
+    o.setAttribute('aria-selected', o === b);
+    if (o === b) $('gState').style.setProperty('--i', i);
+  });
+  renderGoals();
+};
+
+// ----- Ziel anlegen / bearbeiten -----
+function goalChips() { renderChips($('gCats'), gDraft.cat, 'gcat'); goalColor(); }
+function goalColor() {
+  const own = gDraft.color && gDraft.color.toLowerCase() !== cat(gDraft.cat).color.toLowerCase();
+  gf.color.value = gColor(gDraft);
+  $('gColorHint').textContent = own ? '· eigene Farbe' : '· wie Kategorie';
+  $('gColorReset').hidden = !own;
+}
+function goalValues() {               // Eingaben prüfen: keine negativen Werte, Zielwert nie 0
+  const cur = parseNum(gf.current.value || '0'), tar = parseNum(gf.target.value), st = parseNum(gf.step.value || '1');
+  gf.title.setCustomValidity(gf.title.value.trim() ? '' : 'Bitte gib dem Ziel einen Namen.');
+  gf.current.setCustomValidity(cur >= 0 ? '' : 'Bitte eine Zahl ab 0 eingeben.');
+  gf.target.setCustomValidity(tar > 0 ? '' : 'Der Zielwert muss größer als 0 sein.');
+  gf.step.setCustomValidity(st > 0 ? '' : 'Der Schritt muss größer als 0 sein.');
+  return { cur, tar, st };
+}
+function openGoal(g) {
+  gDraft = g ? { ...g } : { id: null, title: '', cat: gFilter.cat !== 'all' ? +gFilter.cat : cats[0].id,
+                            color: null, current: 0, target: null, unit: '', due: '', step: 1 };
+  gDraft.cat = cat(gDraft.cat).id;
+  gArmed = false;
+  $('gDlgTitle').textContent = g ? 'Ziel bearbeiten' : 'Neues Ziel';
+  $('gDel').hidden = !g; $('gDel').textContent = 'Löschen';
+  gf.title.value = gDraft.title;
+  gf.current.value = num(gDraft.current);
+  gf.target.value = gDraft.target ? num(gDraft.target) : '';
+  gf.unit.value = gDraft.unit || '';
+  gf.due.value = gDraft.due || '';
+  gf.step.value = num(gDraft.step || 1);
+  goalChips();
+  noteRow($('gNoteRow'), gDraft.note);
+  $('gMeta').textContent = g && g.created
+    ? `Erstellt am ${dLong(g.created)} · letzte Fortschrittsänderung am ${dLong(g.updated || g.created)}` : '';
+  goalValues();
+  goalDlg.showModal(); gf.title.focus();
+}
+gForm.addEventListener('input', e => {
+  if (!gDraft) return;
+  if (e.target.name === 'gcat') { gDraft.cat = +e.target.value; gDraft.color = null; goalColor(); }
+  else if (e.target === gf.color) { gDraft.color = gf.color.value; goalColor(); }
+  goalValues();
+});
+$('gColorReset').onclick = () => { gDraft.color = null; goalColor(); };
+$('gNoteRow').onclick = () => openNote(gf.title.value.trim() || 'Neues Ziel', gDraft.note, t => {
+  setNote(gDraft, t);
+  const g = goals.find(g => g.id === gDraft.id);              // bestehendes Ziel: sofort sichern
+  if (g) { setNote(g, t); save(); }
+  noteRow($('gNoteRow'), t);
+});
+gForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const { cur, tar, st } = goalValues();
+  if (!gForm.checkValidity()) return gForm.reportValidity();
+  const old = goals.find(g => g.id === gDraft.id), now = new Date().toISOString();
+  Object.assign(gDraft, { title: gf.title.value.trim(), current: cur, target: tar, step: st,
+                          unit: gf.unit.value.trim(), due: gf.due.value });
+  if (!old) { Object.assign(gDraft, { id: uid(), created: now, updated: now }); goals.push(gDraft); }
+  else {
+    if (old.current !== cur) gDraft.updated = now;            // nur echte Fortschrittsänderungen zählen
+    goals[goals.indexOf(old)] = gDraft;
+  }
+  gDraft = null; save(); goalDlg.close(); renderGoals();
+});
+$('gDel').onclick = () => {
+  if (!gArmed) { gArmed = true; $('gDel').textContent = 'Wirklich löschen?'; return; }
+  goals = goals.filter(g => g.id !== gDraft.id);
+  gDraft = null; save(); goalDlg.close(); renderGoals();
+};
+$('gCancel').onclick = () => goalDlg.close();
+goalDlg.addEventListener('close', () => { if (gDraft) { gDraft = null; renderGoals(); } });   // Abbrechen / Esc
+$('newGoal').onclick = () => openGoal();
+
+// =====================================================================
+// Selbstreflexion
+// =====================================================================
+const RATES = [
+  { k: 'mood',   name: 'Stimmung',      c: '#ff9500', opts: ['😞', '😕', '😐', '🙂', '😁'],
+    tips: ['Sehr schlecht', 'Schlecht', 'Neutral', 'Gut', 'Sehr gut'] },
+  { k: 'energy', name: 'Energie',       c: '#34c759', hint: '1 = niedrig · 5 = hoch' },
+  { k: 'prod',   name: 'Produktivität', c: '#007aff', hint: '1 = niedrig · 5 = hoch' },
+  { k: 'stress', name: 'Stresslevel',   c: '#ff6482', hint: '1 = sehr niedrig · 5 = sehr hoch' },
+];
+let jDay = iso(new Date()), jMonth = null, jCalOpen = false;
+const jRated = d => RATES.some(r => journal[d]?.[r.k]);
+function jSet(k, v) {                 // ein Eintrag je Kalendertag; leere Tage werden nicht gespeichert
+  const e = journal[jDay] ??= {};
+  if (v) e[k] = v; else delete e[k];
+  if (!Object.keys(e).length) delete journal[jDay];
+  save();
+}
+const grow = ta => { if (!CSS.supports('field-sizing', 'content')) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; } };
+
+function renderJournal() {
+  const today = iso(new Date()), e = journal[jDay] || {}, d = new Date(jDay + 'T00:00');
+  $('jSub').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    + (jDay === today ? ' · Heute' : '');
+  $('jDateLbl').textContent = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  $('jNext').disabled = $('jToday').disabled = jDay >= today;
+  $('jRates').replaceChildren(...RATES.map(r => {
+    const row = document.createElement('div');
+    row.className = 'rate';
+    row.style.setProperty('--c', r.c);
+    row.innerHTML = `<span>${r.name}${r.hint ? `<small>${r.hint}</small>` : ''}</span>
+      <div class="opts${r.opts ? ' emoji' : ''}${e[r.k] ? ' has' : ''}" role="group" aria-label="${r.name}">${[1, 2, 3, 4, 5].map(n =>
+        `<button type="button" data-k="${r.k}" data-v="${n}" aria-pressed="${e[r.k] === n}" title="${r.tips ? r.tips[n - 1] : `${r.name}: ${n} von 5`}">${r.opts ? r.opts[n - 1] : n}</button>`).join('')}</div>`;
+    return row;
+  }));
+  $('jTexts').querySelectorAll('textarea').forEach(ta => { ta.value = e[ta.dataset.k] || ''; grow(ta); });
+  renderJWeek(); renderCal();
+}
+$('jRates').addEventListener('click', e => {                  // ein Klick bewertet, ein zweiter nimmt zurück
+  const b = e.target.closest('button');
+  if (!b) return;
+  const v = b.getAttribute('aria-pressed') === 'true' ? 0 : +b.dataset.v;
+  jSet(b.dataset.k, v);
+  b.parentNode.classList.toggle('has', !!v);
+  [...b.parentNode.children].forEach(o => o.setAttribute('aria-pressed', !!v && o === b));
+  renderJWeek(); renderCal();
+});
+$('jTexts').addEventListener('input', e => {
+  const ta = e.target;
+  jSet(ta.dataset.k, ta.value.trim() ? ta.value : '');
+  grow(ta);
+  if (jCalOpen) renderCal();
+});
+
+function renderJWeek() {              // Durchschnitt der letzten sieben Tage – nur tatsächlich abgegebene Bewertungen
+  const box = $('jWeek'), t = new Date(), ds = Array.from({ length: 7 }, (_, i) => iso(addDays(t, i - 6)));
+  if (!box.children.length)
+    box.innerHTML = RATES.map(r => `<div class="wrow" data-k="${r.k}" style="--c:${r.c}"><span>${r.name}</span><i class="bar"><b style="width:0"></b></i><em></em></div>`).join('');
+  const days = ds.filter(jRated).length;
+  $('jWeekSub').textContent = days ? `${days} von 7 Tagen bewertet` : 'noch keine Bewertung';
+  for (const r of RATES) {
+    const v = ds.map(d => journal[d]?.[r.k]).filter(Boolean), avg = v.length ? v.reduce((a, b) => a + b) / v.length : 0;
+    const row = box.querySelector(`[data-k=${r.k}]`);
+    row.querySelector('.bar b').style.width = avg / 5 * 100 + '%';
+    row.querySelector('em').innerHTML = avg
+      ? `${r.opts ? r.opts[Math.round(avg) - 1] + ' ' : ''}${num(avg, 1)} / 5 <small>· ${v.length} ×</small>` : '<small>–</small>';
+  }
+}
+function renderCal() {                // kleiner Monatskalender; ausgefüllte Tage tragen einen Punkt
+  const box = $('jCal');
+  box.hidden = !jCalOpen;
+  $('jDate').setAttribute('aria-expanded', jCalOpen);
+  if (!jCalOpen) return;
+  const today = iso(new Date()), y = jMonth.getFullYear(), m = jMonth.getMonth();
+  const lead = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
+  let h = `<div class="calhead"><button type="button" data-m="-1" aria-label="Vorheriger Monat">‹</button>
+    <span>${jMonth.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}</span>
+    <button type="button" data-m="1" aria-label="Nächster Monat"${iso(new Date(y, m + 1, 1)) > today ? ' disabled' : ''}>›</button></div>
+    <div class="calgrid">${DAYS.map(d => `<span>${d.slice(0, 2)}</span>`).join('')}${'<i></i>'.repeat(lead)}`;
+  for (let d = 1; d <= n; d++) {
+    const s = iso(new Date(y, m, d));
+    h += `<button type="button" data-d="${s}" class="${[s === today && 'today', s === jDay && 'sel', journal[s] && 'fill'].filter(Boolean).join(' ')}"${
+      s > today ? ' disabled' : ''}${journal[s] ? ' title="Eintrag vorhanden"' : ''}>${d}</button>`;
+  }
+  box.innerHTML = h + '</div>';
+}
+function jGo(n) {                     // n = 0: heute; sonst Tage vor/zurück (nie in die Zukunft)
+  const today = iso(new Date()), d = n ? iso(addDays(new Date(jDay + 'T00:00'), n)) : today;
+  jDay = d > today ? today : d;
+  jMonth = new Date(jDay.slice(0, 7) + '-01T00:00');
+  renderJournal();
+}
+$('jPrev').onclick = () => jGo(-1);
+$('jNext').onclick = () => jGo(1);
+$('jToday').onclick = () => jGo(0);
+$('jDate').onclick = () => { jCalOpen = !jCalOpen; jMonth = new Date(jDay.slice(0, 7) + '-01T00:00'); renderCal(); };
+$('jCal').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.m) { jMonth = new Date(jMonth.getFullYear(), jMonth.getMonth() + +b.dataset.m, 1); return renderCal(); }
+  jDay = b.dataset.d; jCalOpen = false; renderJournal();
+});
+
+// =====================================================================
+// Verbesserung: lokale, regelbasierte Empfehlungen
+// Alle Regeln stehen zentral in RULES. Jede Regel bekommt den Kontext c (siehe tipContext) und
+// liefert keine, eine oder mehrere Empfehlungen { key, area, prio, good, title, obs, tip }.
+// key verhindert Doppelungen, prio (höher = wichtiger) bestimmt die Reihenfolge.
+// =====================================================================
+const AREAS = {   // Lebensbereich: [Symbol, Name, Farbe, Schlüsselwörter (Wortanfang) für die Zuordnung]
+  fin:    ['💰', 'Finanzen', '#34c759', 'finanz|geld|spar|budget|invest|euro\\b|€|konto|schulden|vermögen|rücklage'],
+  sport:  ['🏋️', 'Sport und Bewegung', '#ff3b30', 'sport|training|trainier|gym|fitness|lauf|jogg|radfahr|fahrrad|radtour|schwimm|yoga|beweg|workout|fußball|fussball|krafttraining|wander|spazier|tennis|kilometer|km\\b'],
+  faith:  ['🙏', 'Glaube und Spiritualität', '#af52de', 'glaube|gebet|beten|kirche|gottesdienst|bibel|andacht|spirit|besinn|moschee|koran|synagoge|meditat|reflexion|stille zeit'],
+  health: ['🌿', 'Gesundheit und Erholung', '#30b0c7', 'gesund|erhol|pause|schlaf|arzt|entspann|wellness|ruhe|sauna|massage|auszeit'],
+  edu:    ['📚', 'Bildung und persönliche Entwicklung', '#ff9500', 'bildung|lern|lese|buch|bücher|kurs|studi|schule|uni\\b|sprache|weiterbild|seminar|vorlesung|prüfung'],
+  fam:    ['👨‍👩‍👧', 'Familie und Freizeit', '#ff2d55', 'famil|freizeit|freund|kind|eltern|partner|hobby|ausflug|urlaub|kino'],
+  work:   ['💼', 'Beruf und Produktivität', '#007aff', 'arbeit|beruf|job|büro|meeting|projekt|kunde|dienst|schicht'],
+  goal:   ['🎯', 'Persönliche Ziele', '#5856d6', ''],
+};
+const wordRx = kw => new RegExp(`(?:^|[^a-zäöüß])(?:${kw})`, 'i');
+const AREA_RX = Object.entries(AREAS).filter(([, a]) => a[3]).map(([k, a]) => [k, wordRx(a[3])]);
+const FAMILY_RX = wordRx('famil|kind|eltern|partner|ehefrau|ehemann|oma|opa|geschwister|bruder|schwester|sohn|tochter');
+// Zuordnung: zuerst der Titel, dann der Kategoriename (und bei Zielen die Einheit)
+const areaOf = (...texts) => { for (const t of texts) for (const [k, rx] of AREA_RX) if (t && rx.test(t)) return k; return null; };
+const zahl = n => ['null', 'einem', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'][n] ?? String(n);
+const mins = list => {                // verplante Minuten eines Tages; Überschneidungen zählen nur einmal
+  let t = 0, end = -1;
+  for (const i of [...list].sort((a, b) => a.start - b.start)) if (i.end > end) { t += i.end - Math.max(i.start, end); end = i.end; }
+  return t;
+};
+
+function tipContext() {
+  const now = new Date(), today = iso(now), back = n => iso(addDays(now, -n));
+  const inWeek = w => { const ds = weekDates(w); return items.filter(i => ds.includes(i.date)); };
+  let w = currentWeek(), label = 'Diese Woche';
+  if (todayIdx() === 6 && inWeek(addDays(w, 7)).length >= 3) { w = addDays(w, 7); label = 'Nächste Woche'; }   // sonntags zählt die neue Woche
+  const plan = inWeek(w).map(i => ({ ...i, area: areaOf(i.title, cat(i.cat).name) }));
+  const rate = (d, k) => journal[d]?.[k];
+  // Serie aufeinanderfolgender Tage bis heute (oder gestern, wenn heute noch nichts bewertet ist)
+  const run = (k, test) => { let n = 0; const s = rate(today, k) ? 0 : 1; while (test(rate(back(s + n), k))) n++; return n; };
+  const avg = (k, from, to) => {      // Durchschnitt im Zeitfenster, nur bei mindestens drei Bewertungen
+    const v = []; for (let n = from; n <= to; n++) if (rate(back(n), k)) v.push(rate(back(n), k));
+    return v.length >= 3 ? v.reduce((a, b) => a + b) / v.length : null;
+  };
+  const prod = [];                    // die letzten drei Produktivitätswerte der vergangenen Woche, älteste zuerst
+  for (let n = 0; n < 7 && prod.length < 3; n++) if (rate(back(n), 'prod')) prod.unshift(rate(back(n), 'prod'));
+  const [a, b, c] = prod;
+  return {
+    today, label, plan, dates: weekDates(w), avg, prod,
+    dayLabel: d => d === today ? 'Heute' : d === iso(addDays(now, 1)) ? 'Morgen'
+      : 'Am ' + new Date(d + 'T00:00').toLocaleDateString('de-DE', { weekday: 'long' }),
+    past: inWeek(currentWeek()).filter(i => i.date < today),          // bereits vergangene Tage dieser Woche
+    stressRun: run('stress', v => v >= 4), energyRun: run('energy', v => v <= 2),
+    prodDrop: prod.length === 3 && ((a > b && b > c) || (a >= b && b >= c && a - c >= 2)),
+    ratedDays: Array.from({ length: 7 }, (_, n) => back(n)).filter(jRated).length,
+    goals: goals.map(g => ({ g, name: `„${g.title}“`, done: gDone(g), left: g.target - g.current,
+      area: areaOf(g.title, cat(g.cat).name, g.unit) || 'goal',
+      daysLeft: g.due ? dayDiff(today, g.due) : null,
+      idle: dayDiff(iso(new Date(g.updated || g.created || now)), today) })),
+  };
+}
+
+const RULES = [
+  // Weniger als zwei geplante Sporteinheiten pro Woche
+  c => {
+    const s = c.plan.filter(i => i.area === 'sport');
+    if (c.plan.length < 3 || s.length >= 2) return;
+    return [{ key: 'sport', area: 'sport', prio: 50, title: 'Mehr Bewegung einplanen',
+      obs: s.length ? `${c.label} hast du bisher eine Trainingseinheit eingeplant${s[0].done ? ' – und sie ist bereits erledigt' : ''}.`
+                    : `${c.label} ist im Wochenplan bisher keine Sporteinheit eingetragen.`,
+      tip: s.length ? 'Überlege, ob du eine weitere 30-minütige Einheit in deinen Wochenplan aufnehmen möchtest.'
+                    : 'Überlege, ob zwei kurze Einheiten von je 30 Minuten in deine Woche passen – zum Beispiel ein Spaziergang und ein Training.' }];
+  },
+  // Mehr als zehn verplante Stunden an einem Tag (heute oder später)
+  c => c.dates.filter(d => d >= c.today).map(d => [d, mins(c.plan.filter(i => i.date === d))]).filter(([, m]) => m > 600)
+    .map(([d, m]) => ({ key: 'load-' + d, area: 'work', prio: (d === c.today ? 72 : 62) + m / 600, title: 'Tagesplanung entlasten',
+      obs: `${c.dayLabel(d)} sind ${num(m / 60, 1)} Stunden verplant.`,
+      tip: 'Prüfe, ob sich ein Termin verschieben, kürzen oder abgeben lässt, damit Luft für Pausen bleibt.' })),
+  // Mehrere aufeinanderfolgende Termine ohne Pause (mindestens drei, zusammen vier Stunden oder mehr)
+  c => c.dates.filter(d => d >= c.today).flatMap(d => {
+    const list = c.plan.filter(i => i.date === d && i.area !== 'health').sort((a, b) => a.start - b.start);
+    let best = null, ch = null;
+    for (const i of list) {
+      if (ch && i.start - ch.end < 15) { ch.n++; ch.end = Math.max(ch.end, i.end); } else ch = { n: 1, start: i.start, end: i.end };
+      if (ch.n >= 3 && ch.end - ch.start >= 240 && (!best || ch.end - ch.start >= best.end - best.start)) best = { ...ch };
+    }
+    return best ? [{ key: 'load-' + d, area: 'health', prio: 55 + (best.end - best.start) / 600, title: 'Erholungspause einplanen',
+      obs: `${c.dayLabel(d)} folgen ${zahl(best.n)} Termine von ${fmt(best.start)} bis ${fmt(best.end)} Uhr ohne Pause direkt aufeinander.`,
+      tip: 'Plane dazwischen eine Pause von 15 bis 30 Minuten ein – schon ein kurzer Puffer hilft.' }] : [];
+  }),
+  // Stresslevel mindestens 4 an drei aufeinanderfolgenden Tagen
+  c => c.stressRun >= 3 && [{ key: 'stress', area: 'health', prio: 90, title: 'Bewusst Erholungszeit reservieren',
+    obs: `Dein Stresslevel lag an ${zahl(c.stressRun)} aufeinanderfolgenden Tagen bei mindestens 4 von 5.`,
+    tip: 'Überlege, ob du morgen bewusst Zeit für eine ruhige Pause reservieren möchtest.' }],
+  // Energie höchstens 2 an drei aufeinanderfolgenden Tagen
+  c => c.energyRun >= 3 && [{ key: 'energy', area: 'health', prio: 85, title: 'Belastung und Erholung überprüfen',
+    obs: `Deine Energie lag an ${zahl(c.energyRun)} aufeinanderfolgenden Tagen bei höchstens 2 von 5.`,
+    tip: 'Schau dir an, was dich gerade viel Kraft kostet, und prüfe, wo du Belastung herausnehmen und Erholung einplanen kannst.' }],
+  // Sinkende Produktivität über mehrere Tage
+  c => c.prodDrop && [{ key: 'prod', area: 'work', prio: 70, title: 'Prioritäten und Tagesstruktur überprüfen',
+    obs: `Deine Produktivität ist in den letzten drei Bewertungen von ${c.prod[0]} über ${c.prod[1]} auf ${c.prod[2]} von 5 gesunken.`,
+    tip: 'Lege für morgen höchstens drei Prioritäten fest und plane sie als feste Blöcke in deinen Tag ein.' }],
+  // Zieldatum überschritten
+  c => c.goals.filter(x => !x.done && x.daysLeft < 0 && x.daysLeft !== null).map(x => ({ key: 'goal-' + x.g.id, area: x.area, prio: 75,
+    title: `Zieldatum anpassen: ${x.name}`,
+    obs: `Das Zieldatum (${dLong(x.g.due)}) ist seit ${-x.daysLeft === 1 ? 'einem Tag' : -x.daysLeft + ' Tagen'} überschritten – erreicht sind ${num(x.g.current)} von ${withUnit(x.g.target, x.g)}.`,
+    tip: 'Lege ein neues, realistisches Datum fest oder passe den Zielwert an.' })),
+  // Ziel seit 14 Tagen ohne Fortschrittsänderung
+  c => c.goals.filter(x => !x.done && x.idle >= 14).map(x => ({ key: 'goal-' + x.g.id, area: x.area, prio: 58 + Math.min(x.idle, 90) / 10,
+    title: `Nächsten Schritt festlegen: ${x.name}`,
+    obs: `Bei diesem Ziel gab es seit ${x.idle} Tagen keine Fortschrittsänderung (Stand: ${num(x.g.current)} von ${withUnit(x.g.target, x.g)}).`,
+    tip: 'Prüfe, ob das Ziel noch zu dir passt, und lege einen kleinen nächsten Schritt fest – am besten gleich als Termin im Wochenplan.' })),
+  // Finanzielles Sparziel: fehlender Betrag und nötige Sparrate (reine Rechnung, keine Anlageempfehlung)
+  c => c.goals.filter(x => !x.done && x.area === 'fin' && !(x.daysLeft < 0)).map(x => {
+    const months = Math.max(1, Math.round(x.daysLeft / 30.44)), weeks = Math.max(1, Math.round(x.daysLeft / 7));
+    return { key: 'goal-' + x.g.id, area: 'fin', prio: x.daysLeft !== null && x.daysLeft <= 30 ? 64 : 50, title: `Sparziel ${x.name}`,
+      obs: `Du hast bereits ${withUnit(x.g.current, x.g)} von deinem Sparziel über ${withUnit(x.g.target, x.g)} erreicht.`,
+      tip: x.daysLeft === null ? `Offen sind noch ${withUnit(x.left, x.g)}. Trage ein Zieldatum ein, dann erscheint hier die dafür nötige monatliche Sparrate.`
+        : x.daysLeft < 10 ? `Bis zum ${dLong(x.g.due)} ${x.daysLeft === 1 ? 'bleibt ein Tag' : `bleiben ${x.daysLeft} Tage`} – offen sind noch ${withUnit(x.left, x.g)}.`
+        : x.daysLeft < 45 ? `Bis zum ${dLong(x.g.due)} ${weeks === 1 ? 'bleibt eine Woche' : `bleiben ${zahl(weeks)} Wochen`} – der offene Betrag von ${withUnit(x.left, x.g)} entspricht ${withUnit(x.left / weeks, x.g)} pro Woche.`
+        : `Bei ${zahl(months)} verbleibenden Monaten entspricht der offene Betrag von ${withUnit(x.left, x.g)} einer monatlichen Sparrate von ${withUnit(x.left / months, x.g)}.` };
+  }),
+  // Ziel mit zukünftigem Enddatum: erforderlicher wöchentlicher Fortschritt
+  c => c.goals.filter(x => !x.done && x.area !== 'fin' && x.daysLeft >= 0 && x.daysLeft !== null).map(x => {
+    const weeks = Math.max(1, Math.round(x.daysLeft / 7)), months = Math.max(1, Math.round(x.daysLeft / 30.44)), perWeek = x.left / weeks;
+    return { key: 'goal-' + x.g.id, area: x.area, prio: x.daysLeft <= 30 ? 64 : 45, title: `Im Zeitplan bleiben: ${x.name}`,
+      obs: `Du hast bereits ${num(x.g.current)} von ${withUnit(x.g.target, x.g)} erreicht – das sind ${num(gPct(x.g))} %.`,
+      tip: x.daysLeft < 10 ? `Bis zum ${dLong(x.g.due)} ${x.daysLeft === 1 ? 'bleibt ein Tag' : `bleiben ${x.daysLeft} Tage`} – offen sind noch ${withUnit(x.left, x.g)}.`
+        : `Bis zum ${dLong(x.g.due)} ${weeks === 1 ? 'bleibt eine Woche' : `bleiben ${weeks} Wochen`}. Dafür brauchst du durchschnittlich ${withUnit(perWeek, x.g)} pro Woche`
+          + (perWeek < 1 && months > 1 ? ` – das sind etwa ${withUnit(x.left / months, x.g)} pro Monat.` : '.') };
+  }),
+  // Keine eingeplante Familienzeit
+  c => c.plan.length >= 3 && !c.plan.some(i => FAMILY_RX.test(i.title) || FAMILY_RX.test(cat(i.cat).name))
+    && [{ key: 'family', area: 'fam', prio: 35, title: 'Gemeinsame Zeit einplanen',
+      obs: `${c.label} ist im Wochenplan bisher keine Zeit mit der Familie eingetragen.`,
+      tip: 'Vielleicht passt ein gemeinsames Essen, ein Spaziergang oder ein Ausflug am Wochenende in deinen Plan.' }],
+  // Keine eingeplante persönliche Besinnung
+  c => c.plan.length >= 3 && !c.plan.some(i => i.area === 'faith')
+    && [{ key: 'faith', area: 'faith', prio: 30, title: 'Zeit für Besinnung',
+      obs: `${c.label} ist im Wochenplan bisher keine Zeit für persönliche Besinnung eingetragen.`,
+      tip: 'Schon zehn ruhige Minuten für Gebet, Stille oder Reflexion lassen sich oft gut am Morgen oder Abend einplanen.' }],
+  // Geplant und tatsächlich erledigt: vergangene Tage dieser Woche
+  c => {
+    const n = c.past.length, ok = c.past.filter(i => i.done).length;
+    if (n >= 4 && ok / n >= .8) return [{ key: 'done', area: 'work', prio: 42, good: true, title: 'Plan und Alltag passen zusammen',
+      obs: `Du hast in dieser Woche bisher ${ok} von ${n} geplanten Einträgen erledigt.`,
+      tip: 'Weiter so – deine Planung passt offenbar gut zu deinem Alltag.' }];
+    if (n >= 5 && ok / n < .4) return [{ key: 'done', area: 'work', prio: 44, title: 'Plan und Alltag abgleichen',
+      obs: `Von ${n} geplanten Einträgen der vergangenen Tage dieser Woche ${ok === 1 ? 'ist einer' : `sind ${ok}`} als erledigt markiert.`,
+      tip: 'Falls du nur das Abhaken vergessen hast, hole es kurz nach. Sonst plane die nächsten Tage etwas großzügiger.' }];
+  },
+  // Ziel erfolgreich abgeschlossen (in den letzten 14 Tagen)
+  c => c.goals.filter(x => x.done && x.idle <= 14).map(x => ({ key: 'goal-' + x.g.id, area: x.area, prio: 66 - x.idle / 10, good: true,
+    title: `Ziel erreicht: ${x.name}`,
+    obs: `Du hast dein Ziel von ${withUnit(x.g.target, x.g)} erreicht${x.g.current > x.g.target ? ` – aktuell stehst du sogar bei ${num(x.g.current)}` : ''}.`,
+    tip: 'Stark! Halte kurz fest, was dir dabei geholfen hat, und überlege dir, welches Ziel als Nächstes kommt.' })),
+  // Verbesserung der Wochenbewertungen: letzte sieben Tage gegenüber den sieben Tagen davor
+  c => {
+    const skip = { stress: c.stressRun >= 3, energy: c.energyRun >= 3, prod: c.prodDrop };   // nichts loben, wovor gerade gewarnt wird
+    const parts = RATES.filter(r => !skip[r.k]).map(r => {
+      const a = c.avg(r.k, 7, 13), b = c.avg(r.k, 0, 6), down = r.k === 'stress';
+      return a && b && (down ? a - b : b - a) >= .5
+        && `${down ? 'dein' : 'deine'} ${r.name} von ${num(a, 1)} auf ${num(b, 1)} ${down ? 'gesunken' : 'gestiegen'}`;
+    }).filter(Boolean);
+    return parts.length && [{ key: 'trend', area: 'health', prio: 60, good: true, title: 'Positive Entwicklung',
+      obs: `Im Vergleich zu den sieben Tagen davor ist ${parts.join(parts.length > 2 ? ', ' : ' und ')}.`,
+      tip: 'Schön zu sehen – überlege, was dazu beigetragen hat, und behalte es bei.' }];
+  },
+];
+
+function renderTips() {
+  const c = tipContext(), seen = new Set();
+  const recs = RULES.flatMap(r => (r(c) || []).sort((a, b) => b.prio - a.prio).slice(0, 2))   // je Regel höchstens zwei
+    .sort((a, b) => b.prio - a.prio)
+    .filter(r => !seen.has(r.key) && seen.add(r.key))                                         // keine Doppelungen
+    .slice(0, 5);                                                                              // höchstens fünf
+  const missing = [
+    c.plan.length < 3 && `Wochenplan: mindestens drei Einträge in der Woche (aktuell ${c.plan.length})`,
+    !goals.length && 'Ziele: mindestens ein Ziel – mit Zieldatum lässt sich das nötige Tempo berechnen',
+    c.ratedDays < 3 && `Selbstreflexion: Bewertungen an mindestens drei Tagen (aktuell ${c.ratedDays})`,
+  ].filter(Boolean);
+  $('tips').innerHTML = recs.map((r, n) => {
+    const [ic, name, color] = AREAS[r.area];
+    return `<div class="card tip${r.good ? ' good' : ''}" style="--c:${color};animation-delay:${n * 50}ms"><div class="ic">${ic}</div>
+      <div><small>${name}</small><h3>${esc(r.title)}</h3><p>${esc(r.obs)}</p><p class="do">${esc(r.tip)}</p></div></div>`;
+  }).join('') || `<div class="card empty">${missing.length
+    ? `<b>Noch zu wenig Daten</b>Für eine Auswertung fehlen noch:<br><ul>${missing.map(m => `<li>${m}</li>`).join('')}</ul>`
+    : '<b>Alles im grünen Bereich</b>Gerade gibt es keinen Anlass für einen Hinweis. Sobald sich etwas in deinen Daten ändert, erscheint es hier.'}</div>`;
+  $('tipsBase').textContent = `Grundlage: ${c.plan.length} ${c.plan.length === 1 ? 'Eintrag' : 'Einträge'} ${c.label === 'Diese Woche' ? 'diese Woche' : 'nächste Woche'} · `
+    + `${goals.length} ${goals.length === 1 ? 'Ziel' : 'Ziele'} · Bewertungen an ${c.ratedDays} der letzten 7 Tage`
+    + (recs.length && missing.length ? ' · Mehr Empfehlungen gibt es mit weiteren Eingaben.' : '');
+}
+
+// =====================================================================
+// Bereiche: Wochenplan · Ziele · Selbstreflexion · Verbesserung
+// =====================================================================
+const VIEWS = { plan: render, goals: renderGoals, journal: renderJournal, tips: renderTips };
+let view = 'plan';
+try { view = localStorage.getItem('wochenplan.view') || 'plan'; } catch {}
+if (!VIEWS[view]) view = 'plan';
+function showView(v) {                // Wechsel ohne Neuladen; der zuletzt geöffnete Bereich wird gemerkt
+  view = v;
+  Object.keys(VIEWS).forEach((n, i) => {
+    $('view-' + n).classList.toggle('on', n === v);
+    $('tabs').children[i].setAttribute('aria-selected', n === v);
+    if (n === v) $('tabs').style.setProperty('--i', i);
+  });
+  try { localStorage.setItem('wochenplan.view', v); } catch {}
+  VIEWS[v]();                         // jeder Bereich rechnet beim Öffnen mit den aktuellen Daten
+}
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.view !== view) showView(b.dataset.view); };
+
+showView(view);
+setInterval(() => { if (!drag && view === 'plan') render(); }, 60000);
+addEventListener('resize', () => { if (!drag && view === 'plan') render(); });
 </script>
 </body>
 </html>
