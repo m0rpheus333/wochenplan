@@ -180,6 +180,7 @@ select{font:inherit;color:var(--text);background:var(--card);border:0;border-rad
 .link{color:var(--accent);font-size:13px;font-weight:500;padding:2px 0}
 .link[hidden]{display:none}
 .times.three{grid-template-columns:1fr 1fr 1.15fr}
+label.f[hidden]{display:none}
 .gmeta{margin:-2px 0 14px;font-size:12px;color:var(--muted)}
 .gmeta:empty{display:none}
 .hint{font-size:12px;color:var(--muted);text-align:center}
@@ -557,6 +558,9 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
       <label class="f">Zieldatum (optional) <input type="date" name="due"></label>
       <label class="f">Schritt für + / − <input type="text" name="step" inputmode="decimal" autocomplete="off"></label>
     </div>
+    <label class="f" id="gStartRow" hidden>Startwert – von hier zählt der Fortschritt herunter bis zum Zielwert
+      <input type="text" name="start" inputmode="decimal" autocomplete="off" placeholder="z. B. 20">
+    </label>
     <datalist id="units"><option value="Bücher"><option value="€"><option value="Kilometer"><option value="Stunden"><option value="Stück"><option value="Einheiten"><option value="kg"></datalist>
     <button type="button" class="noterow" id="gNoteRow" data-ico="note"><span></span></button>
     <div class="gmeta" id="gMeta"></div>
@@ -599,7 +603,8 @@ const cat = id => cats.find(c => c.id === id) || cats[0];   // Eintrag -> seine 
 const GOAL_KEY = 'wochenplan.ziele.v1', J_KEY = 'wochenplan.journal.v1';
 let goals = [], journal = {};
 try { goals = JSON.parse(localStorage.getItem(GOAL_KEY)) || []; } catch {}
-goals = Array.isArray(goals) ? goals.filter(g => g && typeof g.title === 'string' && g.target > 0 && g.current >= 0) : [];
+goals = Array.isArray(goals) ? goals.filter(g => g && typeof g.title === 'string' && g.current >= 0
+  && (g.target > 0 || (g.target === 0 && g.start > 0))) : [];     // Zielwert 0 nur bei Zielen zum Verringern
 try { journal = JSON.parse(localStorage.getItem(J_KEY)) || {}; } catch {}
 if (!journal || typeof journal !== 'object' || Array.isArray(journal)) journal = {};
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -1046,8 +1051,12 @@ $('copy').onclick = () => {
 // =====================================================================
 const goalDlg = $('goalDlg'), gForm = $('gForm'), gf = gForm.elements;
 let gDraft = null, gArmed = false, gFilter = { cat: 'all', state: 'all' };
-const gPct = g => Math.min(100, g.current / g.target * 100);      // Anzeige höchstens 100 %, der Wert selbst bleibt
-const gDone = g => g.current >= g.target;
+// Ziele zum Verringern (z. B. Rauchen: von 20 auf 0) haben einen Startwert über dem Zielwert;
+// ihr Fortschritt zählt vom Startwert (0 %) herunter bis zum Zielwert (100 %)
+const gDown = g => g.start > g.target;
+const gPct = g => gDown(g) ? clamp((g.start - g.current) / (g.start - g.target) * 100, 0, 100)
+                           : Math.min(100, g.current / g.target * 100);   // Anzeige höchstens 100 %, der Wert selbst bleibt
+const gDone = g => gDown(g) ? g.current <= g.target : g.current >= g.target;
 const gColor = g => g.color || cat(g.cat).color;
 const withUnit = (n, g) => num(n) + (g.unit ? ' ' + g.unit : '');
 const dLong = d => new Date(d.length > 10 ? d : d + 'T00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -1080,7 +1089,7 @@ function goalRow(g) {
     <div class="gcur"><button type="button" class="step" data-a="dec" aria-label="Wert verringern" title="− ${num(g.step || 1)}">−</button>
       <input type="text" inputmode="decimal" autocomplete="off" value="${num(g.current)}" aria-label="Aktueller Wert">
       <button type="button" class="step" data-a="inc" aria-label="Wert erhöhen" title="+ ${num(g.step || 1)}">+</button></div>
-    <div class="gtarget" title="Zielwert">${esc(withUnit(g.target, g))}</div>
+    <div class="gtarget" title="${gDown(g) ? `Zielwert – verringern vom Startwert ${num(g.start)}` : 'Zielwert'}">${gDown(g) ? '↓ ' : ''}${esc(withUnit(g.target, g))}</div>
     <button type="button" class="nbtn${g.note ? ' has' : ''}" data-a="note" aria-label="Notiz" title="${
       g.note ? 'Notiz: ' + esc(g.note.slice(0, 300)) : 'Notiz hinzufügen'}">${svg('note')}</button>`;
   return row;
@@ -1161,13 +1170,20 @@ function goalColor() {
   $('gColorHint').textContent = own ? '· eigene Farbe' : '· wie Kategorie';
   $('gColorReset').hidden = !own;
 }
-function goalValues() {               // Eingaben prüfen: keine negativen Werte, Zielwert nie 0
+let gMode = null, gStartTouched = false;   // gMode: Richtung eines bestehenden Ziels (true = verringern), null = neues Ziel
+function goalValues() {               // Eingaben prüfen: keine negativen Werte; Zielwert 0 nur zum Verringern
   const cur = parseNum(gf.current.value || '0'), tar = parseNum(gf.target.value), st = parseNum(gf.step.value || '1');
+  // Verringern: Zielwert 0, ein neues Ziel mit Zielwert unter dem aktuellen Wert, oder ein Ziel, das schon so angelegt ist
+  const down = tar === 0 || (tar >= 0 && (gMode ?? tar < cur));
+  $('gStartRow').hidden = !down;
+  if (down && !gStartTouched) gf.start.value = cur > tar ? num(cur) : '';     // Vorschlag: der aktuelle Wert
+  const start = down ? parseNum(gf.start.value) : 0;
   gf.title.setCustomValidity(gf.title.value.trim() ? '' : 'Bitte gib dem Ziel einen Namen.');
   gf.current.setCustomValidity(cur >= 0 ? '' : 'Bitte eine Zahl ab 0 eingeben.');
-  gf.target.setCustomValidity(tar > 0 ? '' : 'Der Zielwert muss größer als 0 sein.');
+  gf.target.setCustomValidity(down || tar > 0 ? '' : 'Bitte einen Zielwert ab 0 eingeben.');
+  gf.start.setCustomValidity(!down || start > tar ? '' : 'Bitte den Startwert eingeben – er muss über dem Zielwert liegen.');
   gf.step.setCustomValidity(st > 0 ? '' : 'Der Schritt muss größer als 0 sein.');
-  return { cur, tar, st };
+  return { cur, tar, st, down, start };
 }
 function openGoal(g) {
   gDraft = g ? { ...g } : { id: null, title: '', cat: gFilter.cat !== 'all' ? +gFilter.cat : cats[0].id,
@@ -1178,7 +1194,10 @@ function openGoal(g) {
   $('gDel').hidden = !g; $('gDel').textContent = 'Löschen';
   gf.title.value = gDraft.title;
   gf.current.value = num(gDraft.current);
-  gf.target.value = gDraft.target ? num(gDraft.target) : '';
+  gf.target.value = gDraft.target != null ? num(gDraft.target) : '';
+  gMode = g ? gDown(g) : null;
+  gStartTouched = !!(g && gDown(g));
+  gf.start.value = gStartTouched ? num(g.start) : '';
   gf.unit.value = gDraft.unit || '';
   gf.due.value = gDraft.due || '';
   gf.step.value = num(gDraft.step || 1);
@@ -1193,6 +1212,7 @@ gForm.addEventListener('input', e => {
   if (!gDraft) return;
   if (e.target.name === 'gcat') { gDraft.cat = +e.target.value; gDraft.color = null; goalColor(); }
   else if (e.target === gf.color) { gDraft.color = gf.color.value; goalColor(); }
+  else if (e.target === gf.start) gStartTouched = true;
   goalValues();
 });
 $('gColorReset').onclick = () => { gDraft.color = null; goalColor(); };
@@ -1204,11 +1224,12 @@ $('gNoteRow').onclick = () => openNote(gf.title.value.trim() || 'Neues Ziel', gD
 });
 gForm.addEventListener('submit', e => {
   e.preventDefault();
-  const { cur, tar, st } = goalValues();
+  const { cur, tar, st, down, start } = goalValues();
   if (!gForm.checkValidity()) return gForm.reportValidity();
   const old = goals.find(g => g.id === gDraft.id), now = new Date().toISOString();
   Object.assign(gDraft, { title: gf.title.value.trim(), current: cur, target: tar, step: st,
                           unit: gf.unit.value.trim(), due: gf.due.value });
+  if (down) gDraft.start = start; else delete gDraft.start;
   if (!old) { Object.assign(gDraft, { id: uid(), created: now, updated: now }); goals.push(gDraft); }
   else {
     if (old.current !== cur) gDraft.updated = now;            // nur echte Fortschrittsänderungen zählen
@@ -1380,7 +1401,8 @@ function tipContext() {
     stressRun: run('stress', v => v >= 4), energyRun: run('energy', v => v <= 2),
     prodDrop: prod.length === 3 && ((a > b && b > c) || (a >= b && b >= c && a - c >= 2)),
     ratedDays: Array.from({ length: 7 }, (_, n) => back(n)).filter(jRated).length,
-    goals: goals.map(g => ({ g, name: `„${g.title}“`, done: gDone(g), left: g.target - g.current,
+    goals: goals.map(g => ({ g, name: `„${g.title}“`, done: gDone(g), down: gDown(g), left: Math.abs(g.target - g.current),
+      stand: gDown(g) ? `${num(g.current)}, Zielwert ${withUnit(g.target, g)}` : `${num(g.current)} von ${withUnit(g.target, g)}`,
       area: areaOf(g.title, cat(g.cat).name, g.unit) || 'goal',
       daysLeft: g.due ? dayDiff(today, g.due) : null,
       idle: dayDiff(iso(new Date(g.updated || g.created || now)), today) })),
@@ -1430,15 +1452,15 @@ const RULES = [
   // Zieldatum überschritten
   c => c.goals.filter(x => !x.done && x.daysLeft < 0 && x.daysLeft !== null).map(x => ({ key: 'goal-' + x.g.id, area: x.area, prio: 75,
     title: `Zieldatum anpassen: ${x.name}`,
-    obs: `Das Zieldatum (${dLong(x.g.due)}) ist seit ${-x.daysLeft === 1 ? 'einem Tag' : -x.daysLeft + ' Tagen'} überschritten – erreicht sind ${num(x.g.current)} von ${withUnit(x.g.target, x.g)}.`,
+    obs: `Das Zieldatum (${dLong(x.g.due)}) ist seit ${-x.daysLeft === 1 ? 'einem Tag' : -x.daysLeft + ' Tagen'} überschritten – Stand: ${x.stand}.`,
     tip: 'Lege ein neues, realistisches Datum fest oder passe den Zielwert an.' })),
   // Ziel seit 14 Tagen ohne Fortschrittsänderung
   c => c.goals.filter(x => !x.done && x.idle >= 14).map(x => ({ key: 'goal-' + x.g.id, area: x.area, prio: 58 + Math.min(x.idle, 90) / 10,
     title: `Nächsten Schritt festlegen: ${x.name}`,
-    obs: `Bei diesem Ziel gab es seit ${x.idle} Tagen keine Fortschrittsänderung (Stand: ${num(x.g.current)} von ${withUnit(x.g.target, x.g)}).`,
+    obs: `Bei diesem Ziel gab es seit ${x.idle} Tagen keine Fortschrittsänderung (Stand: ${x.stand}).`,
     tip: 'Prüfe, ob das Ziel noch zu dir passt, und lege einen kleinen nächsten Schritt fest – am besten gleich als Termin im Wochenplan.' })),
   // Finanzielles Sparziel: fehlender Betrag und nötige Sparrate (reine Rechnung, keine Anlageempfehlung)
-  c => c.goals.filter(x => !x.done && x.area === 'fin' && !(x.daysLeft < 0)).map(x => {
+  c => c.goals.filter(x => !x.done && !x.down && x.area === 'fin' && !(x.daysLeft < 0)).map(x => {
     const months = Math.max(1, Math.round(x.daysLeft / 30.44)), weeks = Math.max(1, Math.round(x.daysLeft / 7));
     return { key: 'goal-' + x.g.id, area: 'fin', prio: x.daysLeft !== null && x.daysLeft <= 30 ? 64 : 50, title: `Sparziel ${x.name}`,
       obs: `Du hast bereits ${withUnit(x.g.current, x.g)} von deinem Sparziel über ${withUnit(x.g.target, x.g)} erreicht.`,
@@ -1448,12 +1470,14 @@ const RULES = [
         : `Bei ${zahl(months)} verbleibenden Monaten entspricht der offene Betrag von ${withUnit(x.left, x.g)} einer monatlichen Sparrate von ${withUnit(x.left / months, x.g)}.` };
   }),
   // Ziel mit zukünftigem Enddatum: erforderlicher wöchentlicher Fortschritt
-  c => c.goals.filter(x => !x.done && x.area !== 'fin' && x.daysLeft >= 0 && x.daysLeft !== null).map(x => {
+  c => c.goals.filter(x => !x.done && (x.area !== 'fin' || x.down) && x.daysLeft >= 0 && x.daysLeft !== null).map(x => {
     const weeks = Math.max(1, Math.round(x.daysLeft / 7)), months = Math.max(1, Math.round(x.daysLeft / 30.44)), perWeek = x.left / weeks;
     return { key: 'goal-' + x.g.id, area: x.area, prio: x.daysLeft <= 30 ? 64 : 45, title: `Im Zeitplan bleiben: ${x.name}`,
-      obs: `Du hast bereits ${num(x.g.current)} von ${withUnit(x.g.target, x.g)} erreicht – das sind ${num(gPct(x.g))} %.`,
-      tip: x.daysLeft < 10 ? `Bis zum ${dLong(x.g.due)} ${x.daysLeft === 1 ? 'bleibt ein Tag' : `bleiben ${x.daysLeft} Tage`} – offen sind noch ${withUnit(x.left, x.g)}.`
-        : `Bis zum ${dLong(x.g.due)} ${weeks === 1 ? 'bleibt eine Woche' : `bleiben ${weeks} Wochen`}. Dafür brauchst du durchschnittlich ${withUnit(perWeek, x.g)} pro Woche`
+      obs: !x.down ? `Du hast bereits ${num(x.g.current)} von ${withUnit(x.g.target, x.g)} erreicht – das sind ${num(gPct(x.g))} %.`
+        : x.g.current < x.g.start ? `Du bist von ${num(x.g.start)} auf ${withUnit(x.g.current, x.g)} heruntergekommen – das sind ${num(gPct(x.g))} % des Weges zum Zielwert ${num(x.g.target)}.`
+        : `Du stehst aktuell bei ${withUnit(x.g.current, x.g)} – dein Zielwert ist ${num(x.g.target)}.`,
+      tip: x.daysLeft < 10 ? `Bis zum ${dLong(x.g.due)} ${x.daysLeft === 1 ? 'bleibt ein Tag' : `bleiben ${x.daysLeft} Tage`} – bis zum Ziel fehlen noch ${withUnit(x.left, x.g)}.`
+        : `Bis zum ${dLong(x.g.due)} ${weeks === 1 ? 'bleibt eine Woche' : `bleiben ${weeks} Wochen`}. Dafür ${x.down ? 'müsstest du durchschnittlich um' : 'brauchst du durchschnittlich'} ${withUnit(perWeek, x.g)} pro Woche${x.down ? ' reduzieren' : ''}`
           + (perWeek < 1 && months > 1 ? ` – das sind etwa ${withUnit(x.left / months, x.g)} pro Monat.` : '.') };
   }),
   // Keine eingeplante Familienzeit
@@ -1479,7 +1503,7 @@ const RULES = [
   // Ziel erfolgreich abgeschlossen (in den letzten 14 Tagen)
   c => c.goals.filter(x => x.done && x.idle <= 14).map(x => ({ key: 'goal-' + x.g.id, area: x.area, prio: 66 - x.idle / 10, good: true,
     title: `Ziel erreicht: ${x.name}`,
-    obs: `Du hast dein Ziel von ${withUnit(x.g.target, x.g)} erreicht${x.g.current > x.g.target ? ` – aktuell stehst du sogar bei ${num(x.g.current)}` : ''}.`,
+    obs: `Du hast dein Ziel von ${withUnit(x.g.target, x.g)} erreicht${!x.down && x.g.current > x.g.target ? ` – aktuell stehst du sogar bei ${num(x.g.current)}` : ''}.`,
     tip: 'Stark! Halte kurz fest, was dir dabei geholfen hat, und überlege dir, welches Ziel als Nächstes kommt.' })),
   // Verbesserung der Wochenbewertungen: letzte sieben Tage gegenüber den sieben Tagen davor
   c => {
