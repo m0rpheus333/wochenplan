@@ -660,16 +660,18 @@ const single = () => phone.matches && !printing;
 const weekDates = (w = week) => DAYS.map((_, i) => iso(addDays(w, i)));
 
 // ---------- Darstellung ----------
-function layout(list) {               // überlappende Einträge nebeneinander stellen
-  const pos = new Map(); let cols = [], group = [], groupEnd = -1;
+function layout(list, minLen = 0) {   // überlappende Einträge nebeneinander stellen
+  // minLen: so viele Minuten nimmt ein Eintrag mindestens an Höhe ein (kurze Einträge werden größer gezeichnet)
+  const pos = new Map(), end = i => Math.max(i.end, i.start + minLen);
+  let cols = [], group = [], groupEnd = -1;
   const flush = () => { group.forEach(i => pos.get(i).n = cols.length); cols = []; group = []; };
   list.sort((a, b) => a.start - b.start || b.end - a.end);
   for (const i of list) {
     if (i.start >= groupEnd) flush();
     let c = cols.findIndex(e => e <= i.start);
     if (c < 0) c = cols.length;
-    cols[c] = i.end; pos.set(i, { c }); group.push(i);
-    groupEnd = Math.max(groupEnd, i.end);
+    cols[c] = end(i); pos.set(i, { c }); group.push(i);
+    groupEnd = Math.max(groupEnd, end(i));
   }
   flush();
   return pos;
@@ -701,28 +703,33 @@ function render() {
   axis.className = 'axis';
   for (let h = START / 60; h <= END / 60; h++)
     axis.insertAdjacentHTML('beforeend', `<span style="top:${(h * 60 - START) / SPAN * 100}%">${pad(h % 24)}:00</span>`);
-  const pxPerMin = (printing ? 520 : grid.clientHeight) / SPAN;
+  const pxPerMin = (printing ? 520 : grid.clientHeight || 1) / SPAN;
+  // Mindesthöhe: auch ein 15-Minuten-Eintrag bleibt lesbar und gut zu treffen (am Handy etwas größer)
+  const minPx = printing ? 13 : single() ? 28 : 20;
 
   const shown = dates.map((d, n) => ({ d, n })).filter(o => !single() || o.n === day);
+  const colW = (grid.clientWidth - (single() ? 46 : 54)) / shown.length;   // Breite einer Tagesspalte
   grid.replaceChildren(axis, ...shown.map(({ d, n }) => {
     const col = document.createElement('div');
     col.className = 'col' + (n > 4 ? ' we' : ''); col.dataset.date = d;
-    const list = visible.filter(i => i.date === d), pos = layout(list);
+    const list = visible.filter(i => i.date === d), pos = layout(list, minPx / pxPerMin);
     for (const i of list) {
       const { c, n } = pos.get(i), el = document.createElement('div');
       el.className = 'entry' + (i === draft ? ' draft' : '') + (i.done ? ' done' : '') + ((i.end - i.start) * pxPerMin < (printing ? 28 : 36) ? ' short' : '');
       el.dataset.id = i.id ?? '';
-      el.style.cssText = `--c:${cat(i.cat).color};top:calc(${(i.start - START) / SPAN * 100}% + 1px);` +
-        `height:calc(${(i.end - i.start) / SPAN * 100}% - 2px);left:calc(${c / n * 100}% + 2px);width:calc(${100 / n}% - 4px)`;
+      el.style.cssText = `--c:${cat(i.cat).color};top:min(calc(${(i.start - START) / SPAN * 100}% + 1px), calc(100% - ${minPx}px));` +
+        `height:max(calc(${(i.end - i.start) / SPAN * 100}% - 2px), ${minPx}px);left:calc(${c / n * 100}% + 2px);width:calc(${100 / n}% - 4px)`;
       const b = document.createElement('b'), s = document.createElement('span'), g = document.createElement('div');
       b.textContent = i.title || cat(i.cat).name;
       s.textContent = `${fmt(i.start)} – ${fmt(i.end)}`;
       g.className = 'grip';
       el.title = `${b.textContent}, ${s.textContent}${i.done ? ' – erledigt' : ''}`;
       // oben rechts: Notizsymbol (nie im Druck) und Häkchen – die Größe des Eintrags bleibt gleich
-      const badges = document.createElement('div'), noted = !!i.note && !printing;
+      // sehr schmale, einzeilige Einträge: der Titel hat Vorrang, die Notiz bleibt über den Dialog erreichbar
+      const tight = el.classList.contains('short') && colW / n < 94;
+      const badges = document.createElement('div'), noted = !!i.note && !printing && !tight;
       badges.className = 'badges';
-      if (i.id && !printing) {
+      if (i.id && !printing && !tight) {
         const nb = document.createElement('button');
         nb.type = 'button'; nb.className = 'nbtn' + (i.note ? ' has' : ''); nb.innerHTML = svg('note');
         nb.title = i.note ? 'Notiz: ' + i.note.slice(0, 300) : 'Notiz hinzufügen';
@@ -770,7 +777,8 @@ grid.addEventListener('pointerdown', e => {
     if (!it) return;
     draft = { ...it };
     drag = { mode: e.target.classList.contains('grip') ? 'resize' : 'move',
-             off: minuteAt(col, e.clientY) - it.start, len: it.end - it.start };
+             off: minuteAt(col, e.clientY) - it.start, len: it.end - it.start,
+             endOff: minuteAt(col, e.clientY) - it.end };    // Griff kann bei kurzen Einträgen unter dem echten Ende liegen
   } else {
     const s = Math.min(minuteAt(col, e.clientY, Math.floor), END - SNAP);
     draft = { id: null, date: col.dataset.date, start: s, end: s + SNAP, cat: cat(lastCat).id, title: '' };
@@ -803,7 +811,7 @@ addEventListener('pointermove', e => {
     draft.start = clamp(m - drag.off, START, END - drag.len);
     draft.end = draft.start + drag.len;
   } else if (drag.mode === 'resize') {
-    draft.end = Math.max(m, draft.start + SNAP);
+    draft.end = clamp(m - drag.endOff, draft.start + SNAP, END);
   } else {
     draft.start = Math.min(drag.anchor, m);
     draft.end = Math.max(drag.anchor, m, draft.start + SNAP);
