@@ -601,6 +601,10 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
 .moneyBrief .tip{grid-template-columns:38px minmax(0,1fr)}
 .moneyBrief .mbHead h2{scroll-margin:10px}
 @media(max-width:640px){#view-tips header{flex-direction:row}#view-tips header .sub{font-size:14px}}
+
+#gCatFilter{max-width:100%;height:42px;font-size:15px;font-weight:500;min-width:215px}
+#gTopic{display:block;width:100%;margin-top:5px;height:40px;font-size:15px;background:var(--bg);border:1px solid var(--line)}
+@media(max-width:540px){#gFilters{gap:9px}#gCatFilter,#gState{width:100%;font-size:16px}#gState{flex:1 0 100%}#gTopic{font-size:16px}}
 </style>
 </head>
 <body>
@@ -664,7 +668,7 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
     <div class="card kpi"><b id="kAvg">0 %</b><span>Ø Fortschritt</span></div>
   </div>
   <div class="filters" id="gFilters">
-    <select id="gCatFilter" aria-label="Nach Kategorie filtern"></select>
+    <select id="gCatFilter" aria-label="Ziele nach Thema oder Kategorie filtern"></select>
     <div class="seg sm" id="gState" role="group" aria-label="Nach Stand filtern" style="--n:3;--i:0">
       <button data-s="all" aria-selected="true">Alle</button><button data-s="open">Offen</button><button data-s="done">Erreicht</button>
     </div>
@@ -801,6 +805,7 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
     <label class="f">Ziel
       <input type="text" name="title" maxlength="60" autocomplete="off" placeholder="z. B. Bücher lesen">
     </label>
+    <label class="f">Thema für den Zielfilter<select id="gTopic"></select></label>
     <div class="catshead"><span>Kategorie</span><button type="button" id="gEditCats">Bearbeiten</button></div>
     <div class="cats" id="gCats" role="radiogroup" aria-label="Kategorie"></div>
     <div class="colorrow">
@@ -1401,15 +1406,45 @@ function goalRow(g) {
       g.note ? 'Notiz: ' + esc(g.note.slice(0, 300)) : 'Notiz hinzufügen'}">${svg('note')}</button>`;
   return row;
 }
+// Themen werden für die Ansicht ermittelt. Alte Ziele behalten ihre Originaldaten.
+const goalTopics = new Map([
+  ['fin','Finanzielle Ziele'],['health','Gesundheit'],['sport','Sport'],
+  ['work','Beruf & Karriere'],['edu','Bildung'],['fam','Familie & Freizeit'],
+  ['faith','Glaube'],['goal','Sonstige Ziele']
+]);
+function inferredTopic(g){
+  const title=g.title||'', unit=String(g.unit||'').trim();
+  if (/^(€|eur|euro|usd|\$|chf)$/i.test(unit)||/ansparen|notgroschen|tilgung|tilgen|depot|eigenkapital|anzahlung|kredit|sparen|aktien|etf\b/i.test(title)) return 'fin';
+  if (/abnehmen|zunehmen|gewicht|rauchfrei|rauchen|zigaretten|ernährung|trinken|blutdruck/i.test(title)) return 'health';
+  if (/marathon|liegestütz|klimmzüge|schritte|laufen|fitnessstudio/i.test(title)) return 'sport';
+  if (/karriere|beförderung|bewerbung/i.test(title)) return 'work';
+  return areaOf(title) || (/^kg$/i.test(unit)?'health':areaOf(unit)) ||
+    areaOf(cats.find(c=>c.id===g.cat)?.name) || 'goal';
+}
+function fillGoalTopic(){
+  const auto=inferredTopic({title:gf.title.value,unit:gf.unit.value,cat:gDraft.cat});
+  $('gTopic').options[0].text='Automatisch · '+goalTopics.get(auto);
+}
 function renderGoals() {
   renderKpis();
-  const used = cats.filter(c => goals.some(g => cat(g.cat) === c)), sel = $('gCatFilter');
-  if (!used.some(c => String(c.id) === gFilter.cat)) gFilter.cat = 'all';
-  sel.replaceChildren(new Option('Alle Kategorien', 'all'), ...used.map(c => new Option(c.name, c.id)));
-  sel.value = gFilter.cat;
-  $('gFilters').hidden = !goals.length;
-  const list = goals.filter(g => (gFilter.cat === 'all' || String(cat(g.cat).id) === gFilter.cat)
-    && (gFilter.state === 'all' || (gFilter.state === 'done') === gDone(g)));
+  const sel=$('gCatFilter');
+  const topics=new Map(goals.map(g=>[g,goalTopics.has(g.filterTopic)?g.filterTopic:inferredTopic(g)]));
+  const matches=(g,v)=>v==='all'||(v.startsWith('topic:')?topics.get(g)===v.slice(6):String(cat(g.cat).id)===v);
+  const group=(label,entries)=>{
+    const node=document.createElement('optgroup');
+    node.label=label;
+    for(const [v,name] of entries)node.append(new Option(name+' ('+goals.filter(g=>matches(g,v)).length+')',v));
+    return node;
+  };
+  const used=cats.filter(c=>goals.some(g=>cat(g.cat)===c));
+  sel.replaceChildren(new Option('Alle Kategorien ('+goals.length+')','all'),
+    group('Zielthemen',Array.from(goalTopics,([id,name])=>['topic:'+id,name])),
+    group('Bisherige Kategorien',used.map(c=>[String(c.id),c.name])));
+  if(!Array.from(sel.options).some(o=>o.value===gFilter.cat))gFilter.cat='all';
+  sel.value=gFilter.cat;
+  $('gFilters').hidden=!goals.length;
+  const list=goals.filter(g=>matches(g,gFilter.cat)
+    && (gFilter.state==='all'||(gFilter.state==='done')===gDone(g)));
   const table = $('gTable');
   if (!list.length) {
     table.innerHTML = goals.length
@@ -1493,7 +1528,7 @@ function goalValues() {               // Eingaben prüfen: keine negativen Werte
   return { cur, tar, st, down, start };
 }
 function openGoal(g) {
-  gDraft = g ? { ...g } : { id: null, title: '', cat: gFilter.cat !== 'all' ? +gFilter.cat : cats[0].id,
+  gDraft = g ? { ...g } : { id: null, title: '', cat: cats.find(c=>String(c.id)===gFilter.cat)?.id ?? cats[0].id,
                             color: null, current: 0, target: null, unit: '', due: '', step: 1 };
   gDraft.cat = cat(gDraft.cat).id;
   gArmed = false;
@@ -1513,6 +1548,9 @@ function openGoal(g) {
   $('gMeta').textContent = g && g.created
     ? `Erstellt am ${dLong(g.created)} · letzte Fortschrittsänderung am ${dLong(g.updated || g.created)}` : '';
   goalValues();
+  $('gTopic').replaceChildren(new Option('Automatisch',''),...Array.from(goalTopics,([id,name])=>new Option(name,id)));
+  $('gTopic').value=g ? (goalTopics.has(g.filterTopic)?g.filterTopic:'') : (gFilter.cat.startsWith('topic:')?gFilter.cat.slice(6):'');
+  fillGoalTopic();
   goalDlg.showModal(); gf.title.focus();
 }
 gForm.addEventListener('input', e => {
@@ -1520,6 +1558,7 @@ gForm.addEventListener('input', e => {
   if (e.target.name === 'gcat') { gDraft.cat = +e.target.value; gDraft.color = null; goalColor(); }
   else if (e.target === gf.color) { gDraft.color = gf.color.value; goalColor(); }
   else if (e.target === gf.start) gStartTouched = true;
+  fillGoalTopic();
   goalValues();
 });
 $('gColorReset').onclick = () => { gDraft.color = null; goalColor(); };
@@ -1536,6 +1575,7 @@ gForm.addEventListener('submit', e => {
   const old = goals.find(g => g.id === gDraft.id), now = new Date().toISOString();
   Object.assign(gDraft, { title: gf.title.value.trim(), current: cur, target: tar, step: st,
                           unit: gf.unit.value.trim(), due: gf.due.value });
+  if ($('gTopic').value) gDraft.filterTopic=$('gTopic').value; else delete gDraft.filterTopic;
   if (down) gDraft.start = start; else delete gDraft.start;
   if (!old) { Object.assign(gDraft, { id: uid(), created: now, updated: now }); goals.push(gDraft); }
   else {
