@@ -451,7 +451,7 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
   #finDlg{margin-top:12px;padding-top:18px;padding-bottom:16px;max-height:calc(100dvh - 24px)}   /* passt auch auf kleine Handys ohne Scrollen */
   #fDlgCats .fchip{height:46px}
 }
-@media screen and (max-width:359px){#tabs button{font-size:9.5px;letter-spacing:-.01em}}
+@media screen and (max-width:359px){#tabs button{font-size:9.5px;letter-spacing:-.01em}#fDlgCats .fchip{font-size:10px}}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -1743,7 +1743,7 @@ const trio = (a, b) => { const r = x => Math.round(x / 100);
 const sumC = list => list.reduce((s, b) => s + b.cents, 0);
 const toCents = s => {                // „12,5“ · „12.50“ · „1.234,50 €“ -> ganze Cent; alles andere NaN
   s = String(s).replace(/€|euro?/gi, '').trim();
-  if (!/^[\d.,\s]+$/.test(s)) return NaN;
+  if (!/^[\d.,\s]+$/.test(s) || /,.*[.,]/.test(s)) return NaN;     // auch „1,234.50“: nach dem Komma kein Punkt und kein zweites Komma
   const n = parseNum(s), c = n > 0 ? Math.round(Math.round(n * 1e4) / 100) : NaN;
   return c >= 1 && c <= 99999999 ? c : NaN;
 };
@@ -1965,7 +1965,7 @@ $('fAddInc').onclick = () => finEdit(null, { kind: 'in', rep: true });
 $('fAddFix').onclick = () => finEdit(null, { kind: 'out', rep: true, cat: 'home' });
 function fGo(n) {                     // n = 0: dieser Monat; sonst Monate vor/zurück – nie in die Zukunft, nie vor die erste Buchung
   const cur = curYm(), M = n ? mAdd(fShown(), n) : cur;
-  if (M > cur || M < fFirst()) return;
+  if (M > cur || (n < 0 && M < fFirst())) return;
   fMonth = M === cur ? null : M; fAll = false;
   renderFin();
 }
@@ -2024,7 +2024,11 @@ function finEdit(b, preset) {
   finDlg.showModal();
   if (!b) ff.amt.focus();
 }
-const finClose = () => { fDraft = fOld = null; save(); finDlg.close(); renderFin(); };
+const finClose = () => {
+  fDraft = fOld = null;
+  if (fMonth && fMonth < fFirst()) fMonth = fFirst() === curYm() ? null : fFirst();   // nach dem Löschen nicht vor der ersten Buchung stehen bleiben
+  save(); finDlg.close(); renderFin();
+};
 $('fKind').onclick = e => { const b = e.target.closest('button'); if (b && fDraft) { fDraft.kind = b.dataset.k; finSync(); } };
 $('fDlgCats').onclick = e => { const b = e.target.closest('.fchip'); if (b && fDraft) { fDraft.cat = b.dataset.c; finSync(); } };
 fForm.addEventListener('input', finSync);
