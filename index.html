@@ -473,6 +473,8 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
   .head.today .wd{color:var(--muted)}
   .col.we{background-color:#f7f7f9}
 }
+#reflectionText{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;
+  background:var(--bg);border-radius:12px;padding:14px;max-height:40vh;overflow:auto}
 </style>
 </head>
 <body>
@@ -632,6 +634,15 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
 </dialog>
 
 <!-- Gemeinsame Notiz für Wochenplan-Einträge und Ziele -->
+<dialog id="reflectionReminder" aria-labelledby="reflectionTitle" aria-describedby="reflectionText">
+  <h2 id="reflectionTitle">Deine Reflexion von gestern</h2>
+  <div class="sub">Was hätte ich besser machen können?</div>
+  <p id="reflectionText" tabindex="0"></p>
+  <form method="dialog" class="actions">
+    <button class="go push" autofocus>Heute umsetzen</button>
+  </form>
+</dialog>
+
 <dialog id="noteDlg">
   <h2>Notiz</h2>
   <div class="notefor" id="noteFor"></div>
@@ -2081,7 +2092,35 @@ function showView(v) {                // Wechsel ohne Neuladen; der zuletzt geö
 }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.view !== view) showView(b.dataset.view); };
 
+const reminder = $('reflectionReminder');
+const reminderKey = 'wochenplan.reflectionShown';
+let shownDay = '';
+function checkReflection() {
+  if (document.hidden || !reminder.showModal) return;
+  const now = new Date(), today = iso(now);
+  if (shownDay === today) return;
+  if (reminder.open) reminder.close();
+  if (document.querySelector('dialog[open]')) return;
+  const yesterday = iso(addDays(now, -1));
+  let note = journal[yesterday]?.better;
+  try {
+    if (localStorage.getItem(reminderKey) === today) return;
+    const saved = localStorage.getItem(J_KEY);
+    if (saved) note = JSON.parse(saved)?.[yesterday]?.better;
+  } catch {}
+  if (typeof note !== 'string' || !note.trim()) return;
+  $('reflectionText').textContent = note.trim();
+  reminder.showModal();
+  shownDay = today;
+  try { localStorage.setItem(reminderKey, today); } catch {}
+}
+document.addEventListener('visibilitychange', checkReflection);
+document.addEventListener('close', checkReflection, true);
+window.addEventListener('pageshow', checkReflection);
+window.addEventListener('focus', checkReflection);
+
 showView(view);
+checkReflection();
 setInterval(() => { if (!drag && view === 'plan') render(); }, 60000);
 addEventListener('resize', () => { if (!drag && view === 'plan') render(); });
 </script>
