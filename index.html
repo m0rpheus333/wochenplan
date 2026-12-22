@@ -567,6 +567,40 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
 
 .patterns .paEmpty[hidden]{display:none}
 #view-tips .currentHeading{font-size:19px;margin:9px 0 0;letter-spacing:-.03em}
+/* Finanzen im Bereich Tipps */
+.moneyBrief{--mb-muted:color-mix(in srgb,var(--muted) 68%,var(--text));--mb-blue:color-mix(in srgb,var(--accent) 78%,var(--ink));color:var(--text);min-width:0;overflow-wrap:anywhere}
+.moneyBrief .mbHead{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;margin-bottom:8px}
+.moneyBrief .mbHead h2{margin:0;font-size:23px;line-height:1.15;letter-spacing:-.035em;font-weight:700}
+.moneyBrief .mbHead button{min-height:42px;padding:0 6px;font-size:14px;color:var(--mb-blue);font-weight:550;border-radius:10px}
+.moneyBrief .mbHead button:hover,.moneyBrief summary:hover{color:var(--text)}
+.moneyBrief .mbNumbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:17px 0;margin-bottom:12px;border-radius:20px;box-shadow:0 3px 16px #00000007;
+  background:linear-gradient(115deg,color-mix(in srgb,#30b56a 10%,var(--card)),var(--card) 90%)}
+.moneyBrief .mbNumbers>div{padding:0 12px;text-align:center;min-width:0}
+.moneyBrief .mbNumbers>div+div{border-left:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
+.moneyBrief .mbNumbers small{display:block;color:var(--mb-muted);font-size:13px;font-weight:600;margin-bottom:4px}
+.moneyBrief .mbNumbers strong{display:block;font-size:clamp(17px,5vw,27px);line-height:1.25;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.moneyBrief .mbCards{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.moneyBrief .mbCards .card.tip{border-radius:18px;line-height:1.45}
+.moneyBrief .mbCards .tip p.do{color:var(--mb-muted)}
+.moneyBrief summary{min-height:44px;display:flex;align-items:center;gap:10px;color:var(--mb-blue);font-size:14px;font-weight:550;cursor:pointer;list-style:none;padding:0 4px}
+.moneyBrief summary::-webkit-details-marker{display:none}
+.moneyBrief summary:before{content:"";width:6px;height:6px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+.moneyBrief details[open] summary:before{transform:rotate(135deg)}
+.moneyBrief .mbNote{margin:10px 4px 0;color:var(--mb-muted);font-size:12px;line-height:1.5}
+.moneyBrief details:not([open])+.mbNote{margin-top:0}
+@media(max-width:420px){
+  .moneyBrief .mbNumbers>div{padding:0 5px}
+  .moneyBrief .mbNumbers{padding:14px 0}
+  .moneyBrief .mbHead h2{font-size:21px}
+  .moneyBrief .mbHead button{padding:0 3px}
+  .moneyBrief .mbCards .card.tip{gap:9px;padding:13px}
+}
+
+#mbJump{color:var(--accent);padding:0 0 0 10px;min-height:40px;font-weight:600;white-space:nowrap}
+#view-tips header{align-items:center;flex-wrap:nowrap}
+.moneyBrief .tip{grid-template-columns:38px minmax(0,1fr)}
+.moneyBrief .mbHead h2{scroll-margin:10px}
+@media(max-width:640px){#view-tips header{flex-direction:row}#view-tips header .sub{font-size:14px}}
 </style>
 </head>
 <body>
@@ -696,7 +730,7 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
 <!-- ===== Verbesserung ===== -->
 <section class="view scroll" id="view-tips"><div class="wrap narrow">
   <header>
-    <div><h1>Verbesserung</h1><div class="sub">Persönliche Empfehlungen – lokal aus deinen eigenen Daten berechnet</div></div>
+    <div><h1>Verbesserung</h1><div class="sub">Persönliche Empfehlungen</div></div><button id="mbJump">Finanztipps ↓</button>
   </header>
   <section class="patterns" aria-label="Deine Muster">
     <div class="paHead"><h2>Deine Muster</h2><div class="paRange" id="paRange" role="group" aria-label="Zeitraum"><button value="7">7 Tage</button><button value="30">30 Tage</button><button value="90">90 Tage</button></div></div>
@@ -704,6 +738,12 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
     <div class="paStats" id="paStats" aria-live="polite"></div>
     <div class="paList" id="paList"></div>
     <p class="paEmpty" id="paEmpty"></p>
+  </section>
+  <section class="moneyBrief" id="moneyBrief" aria-labelledby="mbTitle">
+    <div class="mbHead"><h2 id="mbTitle" tabindex="-1">Finanztipps</h2><button id="mbMonth" title="Finanzen öffnen"></button></div>
+    <div class="mbNumbers" id="mbNumbers"></div>
+    <div id="mbContent"></div>
+    <p class="mbNote">Lokale Monatsplanung inklusive vorgemerkter Buchungen. Die Summen sind kein Kontostand. Die Tagesauswahl oben gilt nur für „Deine Muster“.</p>
   </section>
   <h2 class="currentHeading">Aktuelle Tipps</h2>
   <div class="tips" id="tips"></div>
@@ -1784,8 +1824,6 @@ const RULES = [
       obs: `Im Vergleich zu den sieben Tagen davor ist ${parts.join(parts.length > 2 ? ', ' : ' und ')}.`,
       tip: 'Schön zu sehen – überlege, was dazu beigetragen hat, und behalte es bei.' }];
   },
-  // Finanzen: die wichtigsten Rechen-Hinweise aus dem Bereich „Finanzen“ (alle Regeln stehen dort in finTips)
-  () => finTips().filter(t => t.also),
 ];
 function tipCard(r, n, label) {       // eine Empfehlungskarte – für „Verbesserung“ und „Finanzen“
   const [ic, name, color] = AREAS[r.area];
@@ -1885,7 +1923,56 @@ $('paRange').onclick=e=>{
   if(b){patternDays=+b.value;renderPatterns();}
 };
 
+function renderMoneyBrief(){
+  const M=curYm(), next=mAdd(M,1), m=finMonth(M), future=finMonth(next);
+  const today=iso(new Date()), actual=m.once.filter(b=>b.d<=today);
+  const tips=finTips().filter(t=>t.key!=='fin-income');
+  const push=(prio,title,obs,tip,label)=>tips.push({area:'fin',prio,title,obs,tip,label});
+  const fixedChange=future.fix-m.fix;
+  if(fixedChange){
+    const changes=future.outs.filter(b=>b.rep&&ym(b.d)===next).length;
+    const ending=m.outs.filter(b=>b.rep&&b.until===M).length;
+    push(80,'Fixkosten im '+mName(next),`Deine eingetragenen Monatsposten ändern sich von ${eurX(m.fix)} auf ${eurX(future.fix)}. Das sind ${eurX(Math.abs(fixedChange))} ${fixedChange>0?'mehr':'weniger'}.`,
+      `Prüfe unter „Jeden Monat“, ob alle Änderungen stimmen. Neue Posten: ${changes} · Auslaufende Posten: ${ending}.`,'Ausblick');
+  }
+  if(!m.list.length)push(75,'Starte mit deinen Buchungen','Für diesen Monat sind noch keine Einnahmen oder Ausgaben eingetragen.','Öffne über den Monatsnamen deine Finanzen. Trage zuerst regelmäßige Posten und die ersten Einzelkäufe ein.','Erste Schritte');
+  else if(!m.inc)push(74,'Einnahmen fehlen','Bisher sind nur Ausgaben erfasst. Eine Monatsbilanz wäre unvollständig.','Ergänze deine Einnahmen, sobald du sie kennst. Wiederkehrende Beträge kannst du einmal unter „Jeden Monat“ eintragen.','Daten ergänzen');
+  else if(!m.out)push(64,'Ausgaben ergänzen','Bisher sind nur Einnahmen erfasst.','Prüfe, welche regelmäßigen Kosten und Einzelkäufe noch fehlen.','Daten ergänzen');
+  const groups=FCATS.map(c=>({name:c.name,list:actual.filter(b=>b.cents<=1000&&fcat(b.cat)===c)}))
+    .filter(x=>x.list.length>=5&&new Set(x.list.map(b=>b.d)).size>=3)
+    .sort((a,b)=>b.list.length-a.list.length||sumC(b.list)-sumC(a.list));
+  if(groups.length){
+    const {name,list}=groups[0], sum=sumC(list);
+    push(65,'Kleine Beträge in „'+name+'“',`${list.length} Einzelkäufe bis je 10 € ergeben diesen Monat bisher ${eurX(sum)}.`,
+      `Ein Kauf weniger zum Durchschnittspreis dieser Gruppe entspräche rund ${eurX(Math.round(sum/list.length))}. Schau nach, welcher Kauf für dich verzichtbar wäre.`,'Alltag');
+  }
+  const last=[-3,-2,-1].map(i=>mAdd(M,i));
+  const history=last.map(k=>finMonth(k));
+  if(history.every((q,i)=>incFull(q,last[i])&&q.incOk&&(q.fix||q.outs.some(b=>b.cat==='home'))&&q.once.length>=6&&new Set(q.once.map(b=>Math.min(3,Math.floor((+b.d.slice(8)-1)/7)))).size===4)){
+    const net=history.reduce((a,q)=>a+q.inc-q.out,0);
+    push(61,'Drei abgeschlossene Monate',`Von ${mName(last[0],true)} bis ${mName(last[2],true)} ergibt sich aus den erfassten Einnahmen und Ausgaben ein Saldo von ${eurX(net)}. Pro Monat sind das im Schnitt ${eurX(Math.round(net/3))}.`,
+      'Vergleiche die drei Monate einzeln. Prüfe, ob eine größere Einmalzahlung den Durchschnitt verzerrt.','Rückblick');
+  }
+  if(m.inc&&m.out&&!tips.some(t=>['fin-over','fin-pace','fin-gap'].includes(t.key))){
+    const net=m.inc-m.out;
+    push(45,'Monatsbilanz deiner Einträge',`Einnahmen abzüglich Ausgaben ergeben ${eurX(net)}. In den Ausgaben sind ${eurX(m.fix)} an Monatsposten enthalten.`,
+      'Prüfe noch ausstehende Buchungen, bevor du den Monat bewertest.','Monatsplan');
+  }
+  const cards=tips.sort((a,b)=>b.prio-a.prio).map(t=>tipCard(t,0,t.label||(t.data?'Buchungen':'Monatscheck')));
+  $('mbMonth').textContent=mName(M,true)+' ›';
+  $('mbNumbers').innerHTML=[['Einnahmen',m.inc],['Ausgaben',m.out]].map(([label,v])=>
+    `<div><small>${label}</small><strong>${v?eurX(v):'–'}</strong></div>`).join('');
+  $('mbContent').innerHTML='<div class="mbCards">'+cards.slice(0,2).join('')+'</div>'+
+    (cards.length>2?`<details><summary>Weitere Hinweise (${cards.length-2})</summary><div class="mbCards">${cards.slice(2).join('')}</div></details>`:'');
+}
+$('mbMonth').onclick=()=>showView('fin');
+$('mbJump').onclick=()=>{
+  $('mbTitle').focus({preventScroll:true});
+  $('moneyBrief').scrollIntoView({block:'start'});
+};
+
 function renderTips() {
+  renderMoneyBrief();
   renderPatterns();
   const c = tipContext(), seen = new Set();
   const recs = RULES.flatMap(r => (r(c) || []).sort((a, b) => b.prio - a.prio).slice(0, 2))   // je Regel höchstens zwei
