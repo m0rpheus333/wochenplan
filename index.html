@@ -324,6 +324,67 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
 .tip p.do{margin:0;color:var(--muted)}
 .tip.good{box-shadow:0 0 0 1px color-mix(in srgb,#34c759 45%,var(--line)),0 8px 24px rgba(0,0,0,.04)}
 
+/* ---------- Finanzen ---------- */
+/* fünf Bereiche: gleich breite Reiter, die auch bei knappem Platz nicht aus ihrer Pille laufen */
+#tabs{grid-template-columns:repeat(var(--n),minmax(0,1fr));flex-basis:800px}
+#tabs button{min-width:0}
+#view-fin [hidden],#finDlg [hidden]{display:none!important}
+#fTips:empty{display:none}
+.fquick{display:flex;flex-direction:column;gap:10px}
+.famt{display:flex;align-items:baseline;gap:6px;min-height:60px;padding-top:8px;border-bottom:2px solid var(--line);cursor:text}
+.famt:focus-within{border-color:var(--accent)}
+.famt span{font-size:22px;font-weight:600;color:var(--muted)}
+#fAmt{flex:1;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:none;outline:0;color:var(--text);
+  font:inherit;font-size:34px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#fAmt.bad{color:var(--red)}
+.fchips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.fchip{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;height:44px;padding:0 6px;border-radius:12px;
+  font-size:13px;font-weight:600;background:color-mix(in srgb,var(--c) var(--tint),var(--card));
+  color:color-mix(in srgb,var(--c) 55%,var(--ink));transition:transform .1s}
+.fchip:active{transform:scale(.96)}
+.fchip[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--c)}
+.fchip i{font-style:normal;font-size:17px}
+.fchip span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fdone{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:13px;color:var(--muted)}
+.fdone:empty{display:none}
+.fdone .link{display:inline-flex;align-items:center}
+.fstart{display:flex;justify-content:center;gap:8px;margin-top:16px}
+.fstart .tool{color:var(--text)}
+.fhero small{font-size:13px;color:var(--muted)}
+.fhero>b{display:block;margin:2px 0 10px;font-size:clamp(28px,9vw,40px);font-weight:700;letter-spacing:-.02em;line-height:1.1;
+  font-variant-numeric:tabular-nums}
+.fhero>b.neg{color:var(--red)}
+.fhero .bar{display:block;height:8px;border-radius:4px;margin-bottom:8px}
+.fhero .fnote{display:block;font-size:13px;color:var(--muted)}
+.fhero .link{display:inline-flex;align-items:center;margin-top:6px}
+#fCats .wrow{grid-template-columns:150px 1fr 124px}
+#fCats .wrow span{display:flex;align-items:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:52px;
+  padding:6px 18px;border-top:1px solid var(--line);text-align:left}
+.frow:hover{background:color-mix(in srgb,var(--card) 95%,var(--ink))}
+.frow i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;font-style:normal;font-size:17px;
+  background:color-mix(in srgb,var(--c) var(--tint),var(--card))}
+.frow span{min-width:0}
+.frow b,.frow small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow b{font-weight:600}
+.frow small{font-size:12px;color:var(--muted)}
+.frow em{font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums}
+.frow em.in{color:color-mix(in srgb,#34c759 70%,var(--ink))}
+#fList>:first-child,#fList>:first-child summary{border-top:0}
+.ffix summary{min-height:44px;padding:12px 18px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer}
+#fList>.link{display:flex;align-items:center;width:100%;min-height:44px;padding:0 18px;border-top:1px solid var(--line)}
+#fKind{margin-bottom:12px}
+#fDlgCats{margin:6px 0 12px}
+#fDlgCats .fchip{flex-direction:column;gap:1px;height:54px;padding:0 2px;font-size:11px}   /* im schmalen Dialog: Symbol über dem Namen */
+#fDlgCats .fchip i{font-size:20px}
+#fRepHint{margin:-10px 0 14px}
+#finDlg .actions{flex-wrap:wrap}
+#finDlg .actions .armed{flex-basis:100%;text-align:left}      /* Rückfrage in eigener Zeile, Abbrechen/Sichern bleiben rechts */
+#finDlg .actions button{white-space:nowrap}
+
+/* zwischen Handy und breitem Fenster: kurze Reiternamen, damit fünf Bereiche Platz haben */
+@media screen and (max-width:900px){#tabs .tl{display:none}#tabs .ts{display:inline}#themeBtn .lbl{display:none}}
+
 @media screen and (max-width:640px){
   /* Handy: Wochenleiste zum Antippen, darunter ein einzelner Tag */
   body{height:100dvh;padding:12px 10px;gap:10px}
@@ -377,7 +438,20 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
   .prod{flex:none;width:100%;height:auto;flex-direction:column;gap:2px;font-size:10px}
   .prod i{flex:none;width:100%}
   footer{flex-wrap:wrap}
+  /* Finanzen: Betrag und Kategorien stehen ganz oben, damit sie über der Tastatur bleiben */
+  #fQuick{order:-1}
+  #fAmt{font-size:34px}
+  .fchip{flex-direction:column;gap:1px;height:54px;padding:0 2px;font-size:11px}
+  .fchip i{font-size:20px}
+  #fCats .wrow{grid-template-columns:118px 1fr 104px}
+  .frow,.ffix summary,#fList>.link{padding-left:14px;padding-right:14px}
+  #view-fin nav button,.fstart .tool,#fKind button{height:44px}
+  #view-fin .link{min-height:44px;padding-left:6px;padding-right:6px}
+  #fList>.link{padding-left:14px}
+  #finDlg{margin-top:12px;padding-top:18px;padding-bottom:16px;max-height:calc(100dvh - 24px)}   /* passt auch auf kleine Handys ohne Scrollen */
+  #fDlgCats .fchip{height:46px}
 }
+@media screen and (max-width:359px){#tabs button{font-size:9.5px;letter-spacing:-.01em}}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -404,10 +478,11 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
 <body>
 
 <div class="topbar">
-  <div class="seg" id="tabs" role="tablist" aria-label="Bereiche" style="--n:4;--i:0">
+  <div class="seg" id="tabs" role="tablist" aria-label="Bereiche" style="--n:5;--i:0">
     <button role="tab" data-view="plan" data-ico="plan"><span class="tl">Wochenplan</span><span class="ts">Plan</span></button>
     <button role="tab" data-view="goals" data-ico="goals"><span class="tl">Ziele</span><span class="ts">Ziele</span></button>
     <button role="tab" data-view="journal" data-ico="journal"><span class="tl">Selbstreflexion</span><span class="ts">Reflexion</span></button>
+    <button role="tab" data-view="fin" data-ico="fin"><span class="tl">Finanzen</span><span class="ts">Finanzen</span></button>
     <button role="tab" data-view="tips" data-ico="tips"><span class="tl">Verbesserung</span><span class="ts">Tipps</span></button>
   </div>
   <button id="themeBtn" class="tool"><span class="ico"></span><span class="lbl"></span></button>
@@ -491,6 +566,37 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
   <div class="hint">Alle Eingaben werden automatisch gespeichert.</div>
 </div></section>
 
+<!-- ===== Finanzen ===== -->
+<section class="view scroll" id="view-fin"><div class="wrap narrow">
+  <header>
+    <div><h1>Finanzen</h1><div class="sub" id="fSub"></div></div>
+    <nav>
+      <div><button class="primary" id="fNew" title="Einnahme, Fixkosten oder Ausgabe mit Datum und Notiz">+ Buchung</button></div>
+      <div>
+        <button class="arrow" id="fPrev" aria-label="Vorheriger Monat" title="Vorheriger Monat (←)">‹</button>
+        <button id="fNow" title="Aktueller Monat (H)">Dieser Monat</button>
+        <button class="arrow" id="fNext" aria-label="Nächster Monat" title="Nächster Monat (→)">›</button>
+      </div>
+    </nav>
+  </header>
+  <div class="card fquick" id="fQuick">
+    <label class="famt"><input id="fAmt" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0,00" aria-label="Betrag in Euro"><span>€</span></label>
+    <div class="fchips" id="fChips" role="group" aria-label="Kategorie – antippen bucht die Ausgabe"></div>
+    <div class="fdone" id="fDone" aria-live="polite"></div>
+  </div>
+  <div class="card empty" id="fEmpty" hidden><b>Starte mit deiner ersten Ausgabe</b>Betrag eintippen, Kategorie antippen – fertig.
+    <br><ul><li>Trag dein Einkommen einmal als „Jeden Monat“ ein – dann siehst du, was übrig bleibt.</li>
+    <li>Miete und Abos einmal anlegen – sie zählen danach automatisch mit.</li></ul>
+    <div class="fstart"><button type="button" class="tool" id="fAddInc">+ Einkommen</button><button type="button" class="tool" id="fAddFix">+ Fixkosten</button></div>
+  </div>
+  <div class="card fhero" id="fHero" hidden></div>
+  <div class="tips" id="fTips"></div>
+  <div class="hint" id="fTipHint" hidden></div>
+  <div class="card" id="fCatsCard" hidden><h3>Wofür</h3><div id="fCats"></div></div>
+  <div class="card gtable" id="fList" hidden></div>
+  <div class="hint">Alle Hinweise sind Rechnungen aus deinen eigenen Einträgen – keine Finanz-, Anlage- oder Steuerberatung. Deine Daten bleiben auf diesem Gerät.</div>
+</div></section>
+
 <!-- ===== Verbesserung ===== -->
 <section class="view scroll" id="view-tips"><div class="wrap narrow">
   <header>
@@ -572,6 +678,27 @@ input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:30px;h
   </form>
 </dialog>
 
+<dialog id="finDlg">
+  <form id="fForm" novalidate>
+    <h2 id="fDlgTitle"></h2>
+    <div class="seg sm" id="fKind" role="group" aria-label="Art" style="--n:2;--i:0">
+      <button type="button" data-k="out">Ausgabe</button><button type="button" data-k="in">Einnahme</button>
+    </div>
+    <label class="f"><span id="fAmtLbl">Betrag in €</span> <input type="text" name="amt" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+    <div class="catshead" id="fCatHead"><span>Kategorie</span></div>
+    <div class="fchips" id="fDlgCats" role="group" aria-label="Kategorie"></div>
+    <label class="f" id="fDateRow"><span id="fDateLbl">Datum</span> <input type="date" name="d" min="2000-01-01"></label>
+    <label class="f">Notiz (optional) <input type="text" name="note" maxlength="60" autocomplete="off"></label>
+    <label class="donerow" id="fRepRow"><input type="checkbox" name="rep"><i>✓</i>Jeden Monat</label>
+    <div class="gmeta" id="fRepHint"></div>
+    <div class="actions">
+      <button type="button" class="danger" id="fDel">Löschen</button>
+      <button type="button" class="ghost" id="fCancel">Abbrechen</button>
+      <button class="go" id="fSave">Sichern</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="catDlg">
   <h2>Kategorien</h2>
   <div id="catList"></div>
@@ -607,9 +734,25 @@ goals = Array.isArray(goals) ? goals.filter(g => g && typeof g.title === 'string
   && (g.target > 0 || (g.target === 0 && g.start > 0))) : [];     // Zielwert 0 nur bei Zielen zum Verringern
 try { journal = JSON.parse(localStorage.getItem(J_KEY)) || {}; } catch {}
 if (!journal || typeof journal !== 'object' || Array.isArray(journal)) journal = {};
+// Finanzen: eine flache Liste von Buchungen in einem eigenen Schlüssel; Beträge als ganze Cent
+const FIN_KEY = 'wochenplan.finanzen.v1';
+let fin = [];
+try { fin = JSON.parse(localStorage.getItem(FIN_KEY)) || []; } catch {}
+fin = Array.isArray(fin) ? fin.filter(b => b && typeof b === 'object' && (b.kind === 'out' || b.kind === 'in')
+  && Number.isSafeInteger(b.cents) && b.cents > 0 && b.cents <= 99999999
+  && typeof b.d === 'string' && /^\d{4}-\d\d-\d\d$/.test(b.d) && !isNaN(new Date(b.d + 'T00:00'))) : [];
+const finIds = new Set();
+for (const b of fin) {                // Zusatzfelder reparieren statt die Buchung zu verwerfen
+  if (typeof b.id !== 'string' || !b.id || finIds.has(b.id)) b.id = 'f' + Math.random().toString(36).slice(2, 12);   // fehlende oder doppelte Kennung
+  finIds.add(b.id);
+  if (typeof b.note !== 'string' || !b.note.trim()) delete b.note; else b.note = b.note.trim().slice(0, 60);
+  if (typeof b.cat !== 'string') delete b.cat;
+  if (b.rep !== true) { delete b.rep; delete b.until; }
+  else if (typeof b.until !== 'string' || !/^\d{4}-\d\d$/.test(b.until)) delete b.until;
+}
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const save = () => {                  // ehrlich anzeigen, wenn der Browser nicht speichert
-  $('warn').hidden = [put(KEY, items), put(CAT_KEY, cats), put(GOAL_KEY, goals), put(J_KEY, journal)].every(Boolean);
+  $('warn').hidden = [put(KEY, items), put(CAT_KEY, cats), put(GOAL_KEY, goals), put(J_KEY, journal), put(FIN_KEY, fin)].every(Boolean);
 };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const num = (n, d = 2) => n.toLocaleString('de-DE', { maximumFractionDigits: d });
@@ -621,6 +764,7 @@ const ICON = {
   goals: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>',
   journal: '<path d="M12 6.5C10.2 5.2 7.6 4.7 4 5v13c3.6-.3 6.2.2 8 1.5 1.8-1.3 4.4-1.8 8-1.5V5c-3.6-.3-6.2.2-8 1.5zM12 6.5v13"/>',
   tips: '<path d="M4 16.5l5-5 3.5 3.5L20 7.5M15 7.5h5v5"/>',
+  fin: '<rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18M7 14.5h3.5"/>',
   note: '<rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/>',
 };
 const svg = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
@@ -1046,6 +1190,7 @@ addEventListener('keydown', e => {
   if (step === null) return;
   if (view === 'plan') go(step);
   else if (view === 'journal') jGo(step);
+  else if (view === 'fin') fGo(step);
 });
 $('copy').onclick = () => {
   const prev = weekDates(addDays(week, -7));
@@ -1525,7 +1670,14 @@ const RULES = [
       obs: `Im Vergleich zu den sieben Tagen davor ist ${parts.join(parts.length > 2 ? ', ' : ' und ')}.`,
       tip: 'Schön zu sehen – überlege, was dazu beigetragen hat, und behalte es bei.' }];
   },
+  // Finanzen: die wichtigsten Rechen-Hinweise aus dem Bereich „Finanzen“ (alle Regeln stehen dort in finTips)
+  () => finTips().filter(t => t.also),
 ];
+function tipCard(r, n, label) {       // eine Empfehlungskarte – für „Verbesserung“ und „Finanzen“
+  const [ic, name, color] = AREAS[r.area];
+  return `<div class="card tip${r.good ? ' good' : ''}" style="--c:${color};animation-delay:${n * 50}ms"><div class="ic">${ic}</div>
+    <div><small>${label || name}</small><h3>${esc(r.title)}</h3><p>${esc(r.obs)}</p><p class="do">${esc(r.tip)}</p></div></div>`;
+}
 
 function renderTips() {
   const c = tipContext(), seen = new Set();
@@ -1538,22 +1690,378 @@ function renderTips() {
     !goals.length && 'Ziele: mindestens ein Ziel – mit Zieldatum lässt sich das nötige Tempo berechnen',
     c.ratedDays < 3 && `Selbstreflexion: Bewertungen an mindestens drei Tagen (aktuell ${c.ratedDays})`,
   ].filter(Boolean);
-  $('tips').innerHTML = recs.map((r, n) => {
-    const [ic, name, color] = AREAS[r.area];
-    return `<div class="card tip${r.good ? ' good' : ''}" style="--c:${color};animation-delay:${n * 50}ms"><div class="ic">${ic}</div>
-      <div><small>${name}</small><h3>${esc(r.title)}</h3><p>${esc(r.obs)}</p><p class="do">${esc(r.tip)}</p></div></div>`;
-  }).join('') || `<div class="card empty">${missing.length
+  const nFin = fin.length ? finMonth(curYm()).list.length : 0;
+  $('tips').innerHTML = recs.map((r, n) => tipCard(r, n)).join('') || `<div class="card empty">${missing.length
     ? `<b>Noch zu wenig Daten</b>Für eine Auswertung fehlen noch:<br><ul>${missing.map(m => `<li>${m}</li>`).join('')}</ul>`
     : '<b>Alles im grünen Bereich</b>Gerade gibt es keinen Anlass für einen Hinweis. Sobald sich etwas in deinen Daten ändert, erscheint es hier.'}</div>`;
   $('tipsBase').textContent = `Grundlage: ${c.plan.length} ${c.plan.length === 1 ? 'Eintrag' : 'Einträge'} ${c.label === 'Diese Woche' ? 'diese Woche' : 'nächste Woche'} · `
     + `${goals.length} ${goals.length === 1 ? 'Ziel' : 'Ziele'} · Bewertungen an ${c.ratedDays} der letzten 7 Tage`
+    + (fin.length ? ` · ${nFin} ${nFin === 1 ? 'Buchung' : 'Buchungen'} diesen Monat` : '')
     + (recs.length && missing.length ? ' · Mehr Empfehlungen gibt es mit weiteren Eingaben.' : '');
 }
 
 // =====================================================================
-// Bereiche: Wochenplan · Ziele · Selbstreflexion · Verbesserung
+// Finanzen: Buchungen, Monatsübersicht und Rechen-Hinweise
+// Eine Buchung: { id, kind: 'out' | 'in', cents, d: 'JJJJ-MM-TT', cat?, note?, rep?, until? }
+// rep = Monatsposten (Miete, Gehalt, Abo): zählt ab seinem Startmonat in jedem Monat voll mit,
+// bis einschließlich until ('JJJJ-MM'). Es werden keine Kopien erzeugt – gezählt wird beim Anzeigen.
+// Alle Summen sind ganze Cent. Die Hinweise sind reine Rechnungen aus den eigenen Einträgen.
 // =====================================================================
-const VIEWS = { plan: render, goals: renderGoals, journal: renderJournal, tips: renderTips };
+const FCATS = [
+  { id: 'food',   name: 'Lebensmittel', ico: '🛒', color: '#34c759' },
+  { id: 'eat',    name: 'Auswärts',     ico: '🍽️', color: '#ff9500' },
+  { id: 'move',   name: 'Mobilität',    ico: '🚌', color: '#32ade6' },
+  { id: 'fun',    name: 'Freizeit',     ico: '🎬', color: '#ff2d55' },
+  { id: 'shop',   name: 'Shopping',     ico: '🛍️', color: '#af52de' },
+  { id: 'health', name: 'Gesundheit',   ico: '💊', color: '#00c7be' },
+  { id: 'home',   name: 'Wohnen',       ico: '🏠', color: '#5856d6' },
+  { id: 'misc',   name: 'Sonstiges',    ico: '🧩', color: '#8e8e93' },   // muss am Ende bleiben: Auffangkategorie
+];
+const finDlg = $('finDlg'), fForm = $('fForm'), ff = fForm.elements;
+let fMonth = null;                    // gezeigter Monat 'JJJJ-MM'; null = der laufende Monat
+let fSel = null, fUndo = null, fMsg = '';          // vorgewählte Kategorie, letzte Schnellbuchung, einmalige Meldung
+let fAll = false, fFixOpen = false;                // Liste ausgeklappt, „Jeden Monat“ aufgeklappt
+let fDraft = null, fOld = null, fEarly = false, fArmed = false;   // Dialog
+const finePointer = matchMedia('(hover:hover) and (pointer:fine)');
+const ym = d => d.slice(0, 7);
+const curYm = () => ym(iso(new Date()));
+const fShown = () => fMonth || curYm();
+const mAdd = (M, n) => ym(iso(new Date(+M.slice(0, 4), +M.slice(5) - 1 + n, 1)));
+const mDays = M => new Date(+M.slice(0, 4), +M.slice(5), 0).getDate();
+const mName = (M, year) => new Date(M + '-01T00:00').toLocaleDateString('de-DE', year ? { month: 'long', year: 'numeric' } : { month: 'long' });
+const counts = (b, M) => b.rep ? ym(b.d) <= M && (!b.until || M <= b.until) : ym(b.d) === M;
+const fcat = id => FCATS.find(c => c.id === id) || FCATS[FCATS.length - 1];
+const eur = (c, whole) => (c / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR',
+  minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 });
+const eurT = c => eur(c, Math.abs(c) >= 10000 || Math.round(c) % 100 === 0);    // in Sätzen: glatte Beträge und ab 100 € ohne Cent
+const eurR = c => Math.abs(c) >= 1000 ? eur(Math.round(c / 100) * 100, true) : eur(c);   // Schätzwerte („rund“, „etwa“): ab 10 € auf ganze Euro
+const eurX = c => eur(c, c % 100 === 0);                                       // genau: Cent nur, wenn es welche gibt
+// Drei zusammengehörige Beträge (a, b, a − b) einheitlich schreiben: ganze Euro nur, wenn die Rechnung dann noch aufgeht
+const trio = (a, b) => { const r = x => Math.round(x / 100);
+  const whole = r(a) - r(b) === r(a - b) && (Math.abs(a) >= 10000 || (a % 100 === 0 && b % 100 === 0));
+  return x => eur(whole ? r(x) * 100 : x, whole); };
+const sumC = list => list.reduce((s, b) => s + b.cents, 0);
+const toCents = s => {                // „12,5“ · „12.50“ · „1.234,50 €“ -> ganze Cent; alles andere NaN
+  s = String(s).replace(/€|euro?/gi, '').trim();
+  if (!/^[\d.,\s]+$/.test(s)) return NaN;
+  const n = parseNum(s), c = n > 0 ? Math.round(Math.round(n * 1e4) / 100) : NaN;
+  return c >= 1 && c <= 99999999 ? c : NaN;
+};
+function finMonth(M) {                // alles, was in einem Monat zählt, mit Summen in Cent
+  const list = fin.filter(b => counts(b, M)), outs = list.filter(b => b.kind === 'out'), ins = list.filter(b => b.kind === 'in');
+  const m = { list, outs, once: outs.filter(b => !b.rep), inc: sumC(ins), incRep: sumC(ins.filter(b => b.rep)),
+              out: sumC(outs), fix: sumC(outs.filter(b => b.rep)) };
+  // Einnahmen gelten nur als erfasst, wenn ein Monatseinkommen läuft oder sie die Ausgaben wenigstens zur Hälfte decken –
+  // sonst würde eine fehlende Gehaltsbuchung wie zu hohe Ausgaben aussehen
+  m.incOk = m.incRep > 0 || (m.inc > 0 && m.inc * 2 >= m.out);
+  return m;
+}
+// Geurteilt (Minus, Tempo, Fixkostenanteil) wird nur, wenn ein Monatseinkommen läuft und kein Einkommen aussteht,
+// das sonst von Hand gebucht wird – eine fehlende Gehaltsbuchung darf nie wie zu hohe Ausgaben aussehen
+const incFull = (m, M) => { if (!m.incRep) return false;
+  const p = finMonth(mAdd(M, -1)); return !(m.inc === m.incRep && p.inc - p.incRep >= m.incRep / 2); };
+const catSums = list => {             // Ausgaben je Kategorie, größte zuerst: [[id, cent], …]
+  const s = new Map();
+  for (const b of list) s.set(fcat(b.cat).id, (s.get(fcat(b.cat).id) || 0) + b.cents);
+  return [...s].sort((a, b) => b[1] - a[1]);
+};
+const perDay = (rest, days) => { const p = rest / days; return p >= 1000 ? Math.floor(p / 100) * 100 : Math.floor(p); };   // abgerundet
+const fFirst = () => fin.reduce((a, b) => ym(b.d) < a ? ym(b.d) : a, curYm());                // frühester Monat mit Buchung
+const fPick = () => {                 // Kategorie für die nächste Ausgabe: vorgewählt, sonst die der letzten Ausgabe
+  if (fSel) return fSel;
+  const last = [...fin].reverse().find(b => b.kind === 'out' && !b.rep);
+  return last ? fcat(last.cat).id : 'food';
+};
+const fDay = d => {
+  const now = new Date(), t = iso(now);
+  const s = new Date(d + 'T00:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
+  return d === t ? 'Heute' : d === iso(addDays(now, -1)) ? 'Gestern' : d > t ? s + ' · geplant' : s;
+};
+const chipHtml = sel => FCATS.map(c => `<button type="button" class="fchip" data-c="${c.id}" style="--c:${c.color}" aria-pressed="${
+  c.id === sel}"><i>${c.ico}</i><span>${c.name}</span></button>`).join('');
+function finRow(b) {
+  const c = fcat(b.cat), inc = b.kind === 'in';
+  return `<button type="button" class="frow" data-id="${esc(b.id)}" style="--c:${inc ? '#34c759' : c.color}" title="Buchung bearbeiten"><i>${inc ? '💶' : c.ico}</i>
+    <span><b>${esc(b.note || (inc ? 'Einnahme' : c.name))}</b><small>${b.note && !inc ? c.name + ' · ' : ''}${b.rep ? 'monatlich' : fDay(b.d)}</small></span>
+    <em${inc ? ' class="in"' : ''}>${inc ? '+ ' : ''}${eur(b.cents)}</em></button>`;
+}
+
+function renderFin() {                // rührt den getippten Betrag nie an
+  const cur = curYm(), M = fShown(), isCur = M === cur, m = finMonth(M), name = mName(M);
+  const daysLeft = mDays(cur) - new Date().getDate() + 1;                    // heute zählt mit
+  const none = !fin.length, has = m.list.length > 0, u = fin.find(b => b.id === fUndo);
+  $('fSub').textContent = mName(M, true) + (!isCur ? '' : daysLeft === 1 ? ' · letzter Tag' : ` · noch ${daysLeft} Tage`);
+  $('fPrev').disabled = M <= fFirst();
+  $('fNext').disabled = $('fNow').disabled = isCur;
+
+  // Schnellerfassung – immer für heute, deshalb nur im laufenden Monat
+  $('fQuick').hidden = !isCur;
+  $('fChips').innerHTML = chipHtml(fPick());
+  $('fDone').innerHTML = u ? `<span>✓ ${eur(u.cents)} · ${u.kind === 'in' ? 'Einnahme' : fcat(u.cat).name}</span>`
+    + '<button type="button" class="link" data-a="undo">Rückgängig</button><button type="button" class="link" data-a="edit">Bearbeiten</button>' : esc(fMsg);
+  fMsg = '';
+  $('fEmpty').hidden = !none;
+
+  // Die eine Zahl des Monats
+  const hero = $('fHero'), rest = m.inc - m.out, neg = rest < 0, f3 = trio(m.inc, m.out);
+  hero.hidden = !has;
+  if (has && (!m.incOk || (neg && !incFull(m, M)))) hero.innerHTML = `<small>Ausgegeben im ${name}</small><b>${eur(m.out)}</b>`
+    + (m.inc ? `<span class="fnote">${eurT(m.inc)} eingenommen</span>` : '')
+    + (isCur && !m.inc ? '<button type="button" class="link" data-a="inc">Einnahme eintragen</button>' : '');
+  else if (has) hero.innerHTML = `<small>${isCur ? (neg ? 'Über den Einnahmen' : 'Noch verfügbar') : neg ? 'Mehr ausgegeben als eingenommen' : 'Übrig geblieben'}</small>
+    <b${neg ? ' class="neg"' : ''}>${eur(Math.abs(rest))}</b>
+    <i class="bar" style="--c:${neg ? 'var(--red)' : '#34c759'}"><b style="width:${neg ? 100 : m.out / m.inc * 100}%"></b></i>
+    <span class="fnote">${!isCur || neg ? `${f3(m.out)} ausgegeben · ${f3(m.inc)} eingenommen`
+      : `${f3(m.out)} von ${f3(m.inc)} ausgegeben` + (daysLeft === 1 ? ' · heute ist der letzte Tag'
+        : rest >= 100 ? ` · ${eurT(perDay(rest, daysLeft))} pro Tag bis Monatsende` : '')}</span>`;
+
+  // Hinweise: nur im laufenden Monat, höchstens drei Karten, davon höchstens ein Datenhinweis
+  const all = isCur && !none ? finTips() : [], hint = all.find(t => t.data);
+  const shown = all.filter(t => !t.data || t === hint).slice(0, 3);
+  $('fTips').innerHTML = shown.map((t, n) => tipCard(t, n, t.data ? 'Daten ergänzen' : 'Tipp')).join('');
+  $('fTipHint').hidden = !isCur || none || shown.length > 0;
+  $('fTipHint').textContent = fin.length < 5 ? 'Tipps erscheinen automatisch, sobald ein paar Ausgaben und dein Einkommen eingetragen sind.'
+    : 'Gerade gibt es keinen Anlass für einen Tipp.';
+
+  // Wofür: Ausgaben je Kategorie (Monatsposten eingeschlossen)
+  const sums = catSums(m.outs);
+  $('fCatsCard').hidden = !m.out;
+  $('fCats').innerHTML = sums.map(([id, c]) => `<div class="wrow" style="--c:${fcat(id).color}"><span><i class="dot"></i>${fcat(id).name}</span>
+    <i class="bar"><b style="width:${c / sums[0][1] * 100}%"></b></i><em>${eurT(c)} <small>· ${Math.round(c / m.out * 100)} %</small></em></div>`).join('');
+
+  // Buchungen: Monatsposten eingeklappt oben, darunter die einzelnen – neueste zuerst
+  const reps = m.list.filter(b => b.rep).sort((a, b) => (a.kind === 'in' ? 0 : 1) - (b.kind === 'in' ? 0 : 1) || b.cents - a.cents);
+  const once = m.list.map((b, i) => [b, i]).filter(x => !x[0].rep)
+    .sort((a, b) => (a[0].d < b[0].d ? 1 : a[0].d > b[0].d ? -1 : b[1] - a[1])).map(x => x[0]);
+  const list = $('fList');
+  list.hidden = none;
+  list.innerHTML = !has ? `<div class="empty">${isCur ? `Noch keine Buchungen im ${name}.` : `Keine Einträge im ${mName(M, true)}.`}</div>`
+    : (reps.length ? `<details class="ffix"${fFixOpen ? ' open' : ''}><summary>Jeden Monat · ${reps.length} Posten${
+        m.fix ? ` · Fixkosten ${eurT(m.fix)}` : ''}</summary>${reps.map(finRow).join('')}</details>` : '')
+      + (fAll ? once : once.slice(0, 6)).map(finRow).join('')
+      + (once.length > 6 ? `<button type="button" class="link" data-a="all">${fAll ? 'Weniger anzeigen' : `Alle ${once.length} Buchungen anzeigen`}</button>` : '');
+  list.querySelector('details')?.addEventListener('toggle', e => { fFixOpen = e.target.open; });
+}
+
+// ----- Hinweise: reine Rechnungen aus den eigenen Buchungen, keine Beratung -----
+// Jede Regel liefert { key, area: 'fin', prio, good, data, also, title, obs, tip }.
+// data = es fehlen Angaben (neutral, kein Urteil) · also = erscheint auch unter „Verbesserung“.
+// Geurteilt wird nur, wenn die Zahlen es tragen: laufendes Monatseinkommen, genug Buchungen, keine Lücke.
+function finTips() {
+  if (!fin.length) return [];
+  const now = new Date(), today = iso(now), M = curYm(), P = mAdd(M, -1), m = finMonth(M), name = mName(M);
+  const dim = mDays(M), dom = now.getDate(), daysLeft = dim - dom + 1;
+  const onceAll = fin.filter(b => b.kind === 'out' && !b.rep);
+  const start = onceAll.reduce((a, b) => b.d < a ? b.d : a, '9999');          // erster Tag mit einer erfassten Ausgabe
+  const lastD = onceAll.reduce((a, b) => b.d <= today && b.d > a ? b.d : a, '');
+  const gap = lastD ? dayDiff(lastD, today) : 0, stale = gap >= 7;            // Lücke: nichts hochrechnen, nichts loben
+  const bigMin = Math.max(15000, m.inc * .2);                                 // große Einzelkäufe zählen einmal, nicht als Tempo
+  const small = m.once.filter(b => b.d <= today && b.cents < bigMin);
+  const top = list => { const [id, c] = catSums(list)[0] || []; return id ? [fcat(id).name, c] : null; };
+  // vollständig erfasster Monat: Einnahmen da und in jedem Monatsviertel (1.–7., 8.–14., 15.–21., ab 22.) wurde gebucht
+  const quarter = b => Math.min(3, (+b.d.slice(8) - 1) / 7 | 0);
+  const complete = Q => { const q = finMonth(Q);
+    return q.incOk && q.once.length >= 6 && new Set(q.once.map(quarter)).size === 4 ? q : null; };
+  const full = incFull(m, M);
+  const out = [], add = t => out.push({ area: 'fin', ...t });
+
+  // Ausgaben über den Einnahmen (fehlende Ausgaben könnten das nur verschärfen; eine fehlende Einnahme schließt incFull aus)
+  if (full && m.out > m.inc) {
+    const t = top(m.once), f = trio(m.out, m.inc);
+    add({ key: 'fin-over', prio: 88, also: true, title: 'Ausgaben über den Einnahmen',
+      obs: `Im ${name} stehen ${f(m.out)} Ausgaben ${f(m.inc)} eingetragenen Einnahmen gegenüber – das sind ${f(m.out - m.inc)} mehr, als hereinkommt.`,
+      tip: t ? `Dein größter beweglicher Posten ist ${t[0]} mit ${eurT(t[1])}. Prüfe, welche Ausgaben bis zum nächsten Monat warten können – und ob noch eine Einnahme fehlt.`
+        : 'Deine monatlichen Posten liegen allein schon über deinem Einkommen. Geh die Liste „Jeden Monat“ durch und prüfe, was du noch brauchst.' });
+  }
+  // Tempo: Alltagsausgaben je Tag seit dem ersten erfassten Tag, hochgerechnet bis Monatsende
+  const from = start > M + '-01' ? start : M + '-01', elapsed = dayDiff(from, today) + 1;
+  if (full && m.out <= m.inc && small.length >= 5 && elapsed >= 7 && dom <= dim - 2 && !stale) {
+    const rate = sumC(small) / elapsed, proj = m.out + rate * (dim - dom), rest = m.inc - m.out, pd = perDay(rest, daysLeft);
+    if (proj > m.inc + Math.max(2000, m.inc * .02)) add({ key: 'fin-pace', prio: 76, also: true, title: 'Tempo etwas drosseln',
+      obs: `Für Alltägliches gibst du im ${name} bisher rund ${eurR(rate)} pro Tag aus. In diesem Tempo lägen deine gesamten Ausgaben bis Monatsende bei etwa ${eurR(proj)} – rund ${eurR(proj - m.inc)} mehr als deine Einnahmen von ${eurT(m.inc)}.`,
+      tip: pd < 100 ? 'Der Spielraum für diesen Monat ist rechnerisch fast aufgebraucht. Prüfe, welche Ausgabe bis zum nächsten Monat warten kann.'
+        : `Noch verfügbar sind ${eurT(rest)}. Mit höchstens ${eurT(pd)} pro Tag in den restlichen ${daysLeft} Tagen geht der Monat rechnerisch auf.` });
+  }
+  // Monatsrückblick: nur in den ersten zehn Tagen und nur für einen vollständig erfassten Vormonat
+  const p = dom <= 10 ? complete(P) : null, pName = mName(P);
+  if (p && incFull(p, P) && p.out > p.inc) {
+    const t = top(p.once), f = trio(p.out, p.inc);
+    add({ key: 'fin-last', prio: 72, also: true, title: `${pName}: ${f(p.out - p.inc)} mehr ausgegeben als eingenommen`,
+      obs: `Im ${pName} standen ${f(p.out)} Ausgaben ${f(p.inc)} eingetragenen Einnahmen gegenüber.`,
+      tip: `Der größte bewegliche Posten war ${t[0]} mit ${eurT(t[1])}. Nimm dir für den ${name} dort eine feste Obergrenze vor.` });
+  }
+  // … im Plus – aber nicht loben, solange Buchungen fehlen könnten: Lücke, keine Wohnkosten/Fixkosten im Vormonat
+  // oder Fixkosten, die erst danach angelegt wurden (dann fehlen sie dort)
+  const rate = p ? Math.round((p.inc - p.out) / p.inc * 100) : 0, g = p && trio(p.inc, p.out);
+  if (p && rate >= 1 && !stale && (p.fix > 0 || p.outs.some(b => fcat(b.cat).id === 'home'))
+      && !m.outs.some(b => b.rep && ym(b.d) > P)) add({ key: 'fin-last', prio: 58, good: true, also: true,
+    title: `${pName}: ${g(p.inc - p.out)} übrig geblieben`,
+    obs: `Im ${pName} hast du ${g(p.out)} von ${g(p.inc)} ausgegeben – ${rate} % deiner Einnahmen sind übrig geblieben.`,
+    tip: 'Jeder Monat im Plus zählt. Halte kurz fest, was dir dabei geholfen hat – dann lässt es sich wiederholen.' });
+  // Eine Kategorie liegt deutlich über dem Schnitt der letzten vollständig erfassten Monate (nur Alltagsausgaben)
+  const hist = [1, 2, 3, 4, 5, 6].map(n => complete(mAdd(M, -n))).filter(Boolean).slice(0, 3);
+  if (hist.length >= 2) {
+    const part = (list, id) => sumC(list.filter(b => fcat(b.cat).id === id));
+    const x = FCATS.map(k => ({ k, cur: part(small, k.id), avg: hist.reduce((s, h) => s + part(h.once, k.id), 0) / hist.length }))
+      .filter(x => x.avg >= 1000 && x.cur > 1.3 * x.avg && x.cur - x.avg >= 3000).sort((a, b) => (b.cur - b.avg) - (a.cur - a.avg))[0];
+    if (x) add({ key: 'fin-cat', prio: 66, title: `${x.k.name}: mehr als sonst`,
+      obs: `Für ${x.k.name} hast du im ${name} bisher ${eurT(x.cur)} ausgegeben${
+        m.once.some(b => fcat(b.cat) === x.k && b.cents >= bigMin) ? ' – einzelne große Anschaffungen nicht mitgerechnet' : ''}. `
+        + `In deinen letzten ${zahl(hist.length)} vollständig erfassten Monaten waren es im Schnitt ${eurR(x.avg)} im ganzen Monat.`,
+      tip: `Das sind schon rund ${eurR(x.cur - x.avg)} mehr. War es ein einmaliger Sonderfall, ist alles gut – sonst setz dir für den Rest des Monats eine Obergrenze für ${x.k.name}.` });
+  }
+  // Dauerzustände nur zum Monatsanfang zeigen, damit sie nicht ständig eine Karte belegen
+  const fixed = m.outs.filter(b => b.rep), subs = fixed.filter(b => b.cents <= 3000 && fcat(b.cat).id !== 'home');
+  if (dom <= 10 && full && fixed.length >= 2 && m.fix > .6 * m.incRep) add({ key: 'fin-fix', prio: 50, title: 'Fixkosten im Blick behalten',
+    obs: `Deine festen monatlichen Posten liegen bei ${eurT(m.fix)} – das sind ${Math.round(m.fix / m.incRep * 100)} % deines regelmäßigen Einkommens von ${eurT(m.incRep)}.`,
+    tip: 'Geh die Liste „Jeden Monat“ einmal durch und prüfe, welche Posten du noch brauchst.' });
+  if (dom <= 10 && subs.length >= 3 && sumC(subs) >= 2000) add({ key: 'fin-subs', prio: 46, title: 'Kleine Monatsposten summieren sich',
+    obs: `${subs.length} kleine monatliche Posten kosten dich zusammen ${eurX(sumC(subs))} im Monat – aufs Jahr gerechnet sind das ${eurX(sumC(subs) * 12)}.`,
+    tip: `Prüfe, ob du alle ${subs.length} noch nutzt.` });
+  // Datenhinweise: neutral, kein Urteil
+  if (!m.incOk && m.once.length >= 3) add({ key: 'fin-income', prio: 60, data: true, title: 'Einkommen eintragen',
+    obs: `Du hast im ${name} ${eurT(m.out)} an Ausgaben erfasst, aber ${m.inc ? 'kaum Einnahmen' : 'noch keine Einnahme'}.`,
+    tip: 'Trag dein Einkommen einmal als „Jeden Monat“ ein – dann siehst du jederzeit, wie viel bis Monatsende übrig ist.' });
+  if (onceAll.length >= 5 && gap >= 7 && gap <= 45) add({ key: 'fin-gap', prio: 55, data: true, title: `Letzte Ausgabe vor ${gap} Tagen`,
+    obs: `Deine letzte Ausgabe ist vom ${dLong(lastD)}. Solange Buchungen fehlen, wird nichts hochgerechnet – die Zahlen wären zu freundlich.`,
+    tip: 'Trag nach, was dazukam – Betrag und Kategorie reichen. Wenn du wirklich nichts ausgegeben hast: umso besser.' });
+  return out.sort((a, b) => b.prio - a.prio);
+}
+
+// ----- Schnellerfassung: Betrag tippen, Kategorie antippen -----
+function quickBook(id) {
+  const inp = $('fAmt'), cents = toCents(inp.value);
+  if (!cents) {                       // noch kein gültiger Betrag: Kategorie nur vorwählen, nichts buchen
+    fSel = id;
+    if (inp.value.trim()) { inp.classList.add('bad'); setTimeout(() => inp.classList.remove('bad'), 900); }
+    renderFin();
+    return inp.focus();          // hier wurde getippt/angetippt – der Betrag fehlt noch
+  }
+  const b = { id: uid(), kind: 'out', cents, d: iso(new Date()), cat: id };
+  fin.push(b); fUndo = b.id; fSel = null; inp.value = '';                     // leerer Betrag: ein Doppeltipp bucht nicht doppelt
+  save(); renderFin();
+  if (finePointer.matches) inp.focus(); else inp.blur();
+}
+$('fChips').onclick = e => { const b = e.target.closest('.fchip'); if (b) quickBook(b.dataset.c); };
+$('fAmt').onkeydown = e => {
+  if (e.key === 'Enter') { e.preventDefault(); quickBook(fPick()); }
+  else if (!e.target.value && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) fGo(e.key === 'ArrowLeft' ? -1 : 1);
+};
+$('fDone').onclick = e => {
+  const a = e.target.closest('[data-a]')?.dataset.a, b = fin.find(b => b.id === fUndo);
+  if (!a || !b) return;
+  if (a === 'edit') return finEdit(b);
+  fin = fin.filter(x => x !== b); fUndo = null; fMsg = 'Buchung entfernt.';
+  save(); renderFin();
+};
+$('fList').onclick = e => {
+  if (e.target.closest('[data-a=all]')) { fAll = !fAll; return renderFin(); }
+  const r = e.target.closest('.frow'), b = r && fin.find(b => b.id === r.dataset.id);
+  if (b) finEdit(b);
+};
+$('fHero').onclick = e => { if (e.target.closest('[data-a=inc]')) finEdit(null, { kind: 'in', rep: true }); };
+$('fNew').onclick = () => finEdit();
+$('fAddInc').onclick = () => finEdit(null, { kind: 'in', rep: true });
+$('fAddFix').onclick = () => finEdit(null, { kind: 'out', rep: true, cat: 'home' });
+function fGo(n) {                     // n = 0: dieser Monat; sonst Monate vor/zurück – nie in die Zukunft, nie vor die erste Buchung
+  const cur = curYm(), M = n ? mAdd(fShown(), n) : cur;
+  if (M > cur || M < fFirst()) return;
+  fMonth = M === cur ? null : M; fAll = false;
+  renderFin();
+}
+$('fPrev').onclick = () => fGo(-1);
+$('fNext').onclick = () => fGo(1);
+$('fNow').onclick = () => fGo(0);
+function showFin() {                  // beim Öffnen des Bereichs: laufender Monat, leere Schnellerfassung
+  fMonth = fSel = fUndo = null; fMsg = ''; fAll = false;
+  $('fAmt').value = '';
+  renderFin();
+  if (finePointer.matches) $('fAmt').focus();   // nur mit Maus/Tastatur – auf Touch-Geräten soll die Bildschirmtastatur nicht aufspringen
+}
+// Wird die App am nächsten Tag wieder geöffnet, stimmen „Heute“, Resttage und Hinweise sofort wieder
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'fin' && !finDlg.open) renderFin(); });
+
+// ----- Buchung anlegen / bearbeiten (alles außer der Schnellerfassung) -----
+function finSync() {                  // Dialog an Art, „Jeden Monat“ und Betrag anpassen; Eingaben prüfen
+  if (!fDraft) return NaN;
+  const isOut = fDraft.kind === 'out', rep = ff.rep.checked, M = fShown(), cents = toCents(ff.amt.value), d = ff.d.value;
+  const dOk = /^\d{4}-\d\d-\d\d$/.test(d) && d >= '2000-01-01' && d <= ff.d.max;
+  [...$('fKind').children].forEach((o, i) => {
+    o.setAttribute('aria-selected', o.dataset.k === fDraft.kind);
+    o.setAttribute('aria-pressed', o.dataset.k === fDraft.kind);
+    if (o.dataset.k === fDraft.kind) $('fKind').style.setProperty('--i', i);
+  });
+  $('fCatHead').hidden = $('fDlgCats').hidden = !isOut;
+  if (!$('fDlgCats').children.length) $('fDlgCats').innerHTML = chipHtml(fDraft.cat);
+  for (const o of $('fDlgCats').children) o.setAttribute('aria-pressed', o.dataset.c === fDraft.cat);   // nicht neu aufbauen: der Fokus bleibt auf dem Chip
+  $('fDateLbl').textContent = rep ? 'Gilt ab' : 'Datum';
+  ff.note.placeholder = !isOut ? 'z. B. Gehalt' : rep ? 'z. B. Miete' : 'z. B. Bäcker';
+  $('fRepHint').textContent = !rep ? ''
+    : fEarly ? `Zählt seit ${mName(ym(fOld.d), true)}. Änderungen gelten ab ${mName(M)}, frühere Monate bleiben unverändert.`
+    : `Zählt ab ${mName(ym(dOk ? d : fOld ? fOld.d : iso(new Date())), true)} automatisch in jedem Monat mit – bis du den Posten beendest.`;
+  $('fDel').textContent = fArmed ? (fEarly ? `Ab ${mName(M)} wirklich beenden?` : 'Wirklich löschen?') : fEarly ? 'Beenden' : 'Löschen';
+  $('fDel').classList.toggle('armed', fArmed);
+  $('fAmtLbl').textContent = cents ? `Betrag: ${eur(cents)}` : 'Betrag in €';   // zeigt, wie der Betrag verstanden wurde (12.500 = 12.500,00 €)
+  ff.amt.setCustomValidity(cents ? '' : parseNum(ff.amt.value) > 999999.99 ? 'Der Betrag ist zu groß – höchstens 999.999,99 €.'
+    : 'Bitte einen Betrag über 0 eingeben.');
+  ff.d.setCustomValidity($('fDateRow').hidden || dOk ? '' : 'Bitte ein Datum bis zum Ende dieses Monats wählen.');
+  return cents;
+}
+function finEdit(b, preset) {
+  const M = fShown(), cur = curYm();
+  fOld = b || null; fArmed = false;
+  fEarly = !!(b && b.rep && ym(b.d) < M);     // Monatsposten aus einem früheren Monat: Ändern und Beenden gelten ab dem gezeigten Monat
+  fDraft = { kind: 'out', cat: fPick(), ...preset, ...(b ? { kind: b.kind } : {}), ...(b && b.kind === 'out' ? { cat: fcat(b.cat).id } : {}) };
+  $('fDlgTitle').textContent = b ? 'Buchung bearbeiten' : 'Neue Buchung';
+  ff.amt.value = b ? (b.cents / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+  ff.d.max = `${cur}-${pad(mDays(cur))}`;
+  ff.d.value = b ? b.d : M === cur ? iso(new Date()) : `${M}-${pad(mDays(M))}`;
+  ff.note.value = (b && b.note) || '';
+  ff.rep.checked = !!(b ? b.rep : preset && preset.rep);
+  $('fDateRow').hidden = $('fRepRow').hidden = !!(b && b.rep);     // ein Monatsposten wird beendet, nicht umgeschaltet
+  $('fDel').hidden = !b;
+  finSync();
+  finDlg.showModal();
+  if (!b) ff.amt.focus();
+}
+const finClose = () => { fDraft = fOld = null; save(); finDlg.close(); renderFin(); };
+$('fKind').onclick = e => { const b = e.target.closest('button'); if (b && fDraft) { fDraft.kind = b.dataset.k; finSync(); } };
+$('fDlgCats').onclick = e => { const b = e.target.closest('.fchip'); if (b && fDraft) { fDraft.cat = b.dataset.c; finSync(); } };
+fForm.addEventListener('input', finSync);
+fForm.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!fDraft) return;
+  const cents = finSync();
+  if (!fForm.checkValidity()) return fForm.reportValidity();
+  const M = fShown(), old = fOld, note = ff.note.value.trim().slice(0, 60);
+  const nb = { kind: fDraft.kind, cents, ...(fDraft.kind === 'out' ? { cat: fDraft.cat } : {}), ...(note ? { note } : {}) };
+  const sig = b => [b.kind, b.cents, b.kind === 'out' ? fcat(b.cat).id : '', b.note || ''].join('|');
+  if (old && old.rep) {               // Monatsposten: gilt ab dem gezeigten Monat, frühere Monate behalten ihren Betrag
+    if (sig(old) === sig(nb)) { fDraft = fOld = null; return finDlg.close(); }
+    const until = old.until ? { until: old.until } : {};
+    if (!fEarly) fin[fin.indexOf(old)] = { id: old.id, d: old.d, rep: true, ...until, ...nb };
+    else { old.until = mAdd(M, -1); fin.push({ id: uid(), d: M + '-01', rep: true, ...until, ...nb }); }
+  } else {
+    const rec = { id: old ? old.id : uid(), d: ff.d.value, ...nb, ...(ff.rep.checked ? { rep: true } : {}) };
+    if (old) fin[fin.indexOf(old)] = rec; else fin.push(rec);
+    if (!counts(rec, M)) fMonth = ym(rec.d) >= curYm() ? null : ym(rec.d);    // zur Buchung springen, wenn sie in einem anderen Monat liegt
+  }
+  finClose();
+});
+$('fDel').onclick = () => {           // zweistufig; ein älterer Monatsposten wird nur beendet, frühere Monate bleiben
+  if (!fOld) return;
+  if (!fArmed) { fArmed = true; return finSync(); }
+  if (fEarly) fOld.until = mAdd(fShown(), -1); else fin = fin.filter(b => b !== fOld);
+  finClose();
+};
+$('fCancel').onclick = () => finDlg.close();
+finDlg.addEventListener('close', () => { fDraft = fOld = null; });            // Abbrechen / Esc
+
+// =====================================================================
+// Bereiche: Wochenplan · Ziele · Selbstreflexion · Finanzen · Verbesserung
+// (die Reihenfolge hier muss der Reihenfolge der Reiter entsprechen)
+// =====================================================================
+const VIEWS = { plan: render, goals: renderGoals, journal: renderJournal, fin: showFin, tips: renderTips };
 let view = 'plan';
 try { view = localStorage.getItem('wochenplan.view') || 'plan'; } catch {}
 if (!VIEWS[view]) view = 'plan';
