@@ -2477,25 +2477,42 @@ $('tabs').onclick = e => { const b = e.target.closest('button'); if (b && b.data
 
 const reminder = $('reflectionReminder');
 const reminderKey = 'wochenplan.reflectionShown';
-let shownDay = '';
+const morningKey = reminderKey + '.berlin08';
+const berlinClock = new Intl.DateTimeFormat('en-GB', {
+  timeZone:'Europe/Berlin', year:'numeric', month:'2-digit', day:'2-digit',
+  hour:'2-digit', minute:'2-digit', hourCycle:'h23'
+});
+let shownDay = '', shownMorning = '', morningTimer;
 function checkReflection() {
+  clearTimeout(morningTimer);
   if (document.hidden || !reminder.showModal) return;
-  const now = new Date(), today = iso(now);
-  if (shownDay === today) return;
-  if (reminder.open) reminder.close();
-  if (document.querySelector('dialog[open]')) return;
-  const yesterday = iso(addDays(now, -1));
+  const now = new Date();
+  const t = Object.fromEntries(berlinClock.formatToParts(now).map(p=>[p.type,p.value]));
+  const today = [t.year,t.month,t.day].join('-'), morning = +t.hour >= 8;
+  // Stündlich neu abgleichen, damit die Zeitumstellung den Termin nicht verschiebt.
+  if (!morning) {
+    const delay = (60 - Number(t.minute))*60000 - now.getSeconds()*1000 - now.getMilliseconds();
+    morningTimer = setTimeout(checkReflection, delay + 30);
+  }
+  if (reminder.open && shownDay !== today) reminder.close();
+  if ((morning ? shownMorning : shownDay) === today) return;
+  if (document.querySelector('dialog[open]:not(#reflectionReminder)')) return;
+  const yesterday = new Date(Date.UTC(+t.year,+t.month-1,+t.day-1)).toISOString().slice(0,10);
   let note = journal[yesterday]?.better;
   try {
-    if (localStorage.getItem(reminderKey) === today) return;
+    if (localStorage.getItem(morning ? morningKey : reminderKey) === today) return;
     const saved = localStorage.getItem(J_KEY);
     if (saved) note = JSON.parse(saved)?.[yesterday]?.better;
   } catch {}
   if (typeof note !== 'string' || !note.trim()) return;
   $('reflectionText').textContent = note.trim();
-  reminder.showModal();
+  if (!reminder.open) reminder.showModal();
   shownDay = today;
-  try { localStorage.setItem(reminderKey, today); } catch {}
+  if (morning) shownMorning = today;
+  try {
+    if (morning) localStorage.setItem(morningKey,today);
+    localStorage.setItem(reminderKey,today);
+  } catch {}
 }
 document.addEventListener('visibilitychange', checkReflection);
 document.addEventListener('close', checkReflection, true);
